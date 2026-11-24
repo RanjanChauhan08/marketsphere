@@ -1,0 +1,37 @@
+# Dependencies and build output (directory names that never hold source code)
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Build/test output - anchored to where it is produced, so no source folder can match by accident
+/apps/api/dist/
+/apps/*/coverage/
+/apps/*/reports/
+/apps/web/out/
+/apps/web/playwright-report/
+/apps/web/test-results/
+/services/*/reports/
+/services/*/.coverage
+/services/*/coverage.xml
+/services/sandbox/data/
+/apps/web/pcheck.mjs
+
+# Local secrets and environment (never commit)
+.env
+.env.local
+.env*.local
+/secrets/
+/config/environments/*.env
+!/config/environments/*.env.example
+
+# Operational files
+/backups/
+/infra/nginx/acme/
+dump.rdb
+*.log

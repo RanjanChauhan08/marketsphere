@@ -1,0 +1,14 @@
+{
+  "name": "marketsphere",
+  "private": true,
+  "description": "Convenience scripts. Each app keeps its own dependencies and lockfile.",
+  "scripts": {
+    "install:all": "npm --prefix apps/api ci && npm --prefix apps/web ci",
+    "lint": "npm --prefix apps/api run lint && npm --prefix apps/web run lint",
+    "typecheck": "npm --prefix apps/api run typecheck && npm --prefix apps/web run typecheck",
+    "test": "npm --prefix apps/api test && npm --prefix apps/web test",
+    "test:e2e": "npm --prefix apps/web run test:e2e",
+    "capstone": "npm --prefix apps/api run capstone",
+    "postman": "python scripts/openapi_to_postman.py"
+  }
+}
