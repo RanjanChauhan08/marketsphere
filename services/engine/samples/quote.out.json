@@ -1,0 +1,56 @@
+{
+  "lines": [
+    {
+      "lineId": "sku-a",
+      "sellerId": "seller-1",
+      "grossCents": 139800,
+      "discountCents": 8748,
+      "lineTotalCents": 131052,
+      "commissionCents": 15726
+    },
+    {
+      "lineId": "sku-b",
+      "sellerId": "seller-1",
+      "grossCents": 149900,
+      "discountCents": 9381,
+      "lineTotalCents": 140519,
+      "commissionCents": 16862
+    },
+    {
+      "lineId": "sku-c",
+      "sellerId": "seller-2",
+      "grossCents": 29900,
+      "discountCents": 1871,
+      "lineTotalCents": 28029,
+      "commissionCents": 2242
+    }
+  ],
+  "sellers": [
+    {
+      "sellerId": "seller-1",
+      "subtotalCents": 289700,
+      "discountCents": 18129,
+      "shippingCents": 0,
+      "shippingDiscountCents": 0,
+      "commissionCents": 32588
+    },
+    {
+      "sellerId": "seller-2",
+      "subtotalCents": 29900,
+      "discountCents": 1871,
+      "shippingCents": 4900,
+      "shippingDiscountCents": 0,
+      "commissionCents": 2242
+    }
+  ],
+  "subtotalCents": 319600,
+  "discountCents": 20000,
+  "shippingCents": 4900,
+  "totalCents": 304500,
+  "discount": {
+    "code": "WELCOME10",
+    "applied": true,
+    "reason": null,
+    "amountCents": 20000
+  }
+}
