@@ -1,0 +1,6 @@
+{"lines": [
+  {"lineId": "sku-a", "sellerId": "seller-1", "unitPriceCents": 69900, "quantity": 2, "commissionRateBps": 1200},
+  {"lineId": "sku-b", "sellerId": "seller-1", "unitPriceCents": 149900, "quantity": 1, "commissionRateBps": 1200},
+  {"lineId": "sku-c", "sellerId": "seller-2", "unitPriceCents": 29900, "quantity": 1, "commissionRateBps": 800}],
+ "discount": {"code": "WELCOME10", "kind": "percent", "value": 1000, "sellerId": null, "minSubtotalCents": 50000, "maxDiscountCents": 20000},
+ "shipping": {"feeCents": 4900, "freeFromCents": 49900}}

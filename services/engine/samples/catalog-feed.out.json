@@ -1,0 +1,65 @@
+{
+  "products": [
+    {
+      "line": 2,
+      "title": "Bamboo Cutting Board",
+      "slug": "bamboo-cutting-board",
+      "brand": "Homenest",
+      "categorySlug": "home-kitchen",
+      "description": "Sustainable bamboo board",
+      "skus": [
+        {
+          "skuCode": "HN-BOARD-01",
+          "priceCents": 89900,
+          "attributes": {
+            "color": "Natural"
+          },
+          "weightGrams": 1200
+        },
+        {
+          "skuCode": "HN-BOARD-02",
+          "priceCents": 109900,
+          "attributes": {
+            "color": "Dark Brown",
+            "size": "L"
+          },
+          "weightGrams": 1500
+        }
+      ]
+    },
+    {
+      "line": 4,
+      "title": "Trail Socks (3 pack)",
+      "slug": "trail-socks-3-pack",
+      "brand": "Trailpeak",
+      "categorySlug": "sports-outdoors",
+      "description": "Merino blend socks",
+      "skus": [
+        {
+          "skuCode": "TP-SOCK-M",
+          "priceCents": 59900,
+          "attributes": {
+            "color": "Grey",
+            "size": "M"
+          },
+          "weightGrams": 200
+        }
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "line": 5,
+      "errors": [
+        "unknown category 'Toys'"
+      ]
+    },
+    {
+      "line": 6,
+      "errors": [
+        "'free' is not a valid amount"
+      ]
+    }
+  ],
+  "rowsTotal": 5
+}

@@ -1,0 +1,103 @@
+{
+  "rows": [
+    {
+      "line": 2,
+      "skuCode": "TH-PB-20K",
+      "action": "update",
+      "oldPriceCents": 249900,
+      "newPriceCents": 229900,
+      "compareAtCents": null,
+      "errors": []
+    },
+    {
+      "line": 3,
+      "skuCode": "TH-TWS-WHT",
+      "action": "update",
+      "oldPriceCents": 299900,
+      "newPriceCents": 279900,
+      "compareAtCents": 349900,
+      "errors": []
+    },
+    {
+      "line": 4,
+      "skuCode": "TH-TWS-BLK",
+      "action": "unchanged",
+      "oldPriceCents": 299900,
+      "newPriceCents": 299900,
+      "compareAtCents": null,
+      "errors": []
+    },
+    {
+      "line": 5,
+      "skuCode": "TH-ANC-BLK",
+      "action": "reject",
+      "oldPriceCents": 799900,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "price change of 63% exceeds the 50% safety limit; change it manually"
+      ]
+    },
+    {
+      "line": 6,
+      "skuCode": "TH-UNKNOWN-1",
+      "action": "reject",
+      "oldPriceCents": null,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "unknown SKU 'TH-UNKNOWN-1' (not in your catalog)"
+      ]
+    },
+    {
+      "line": 7,
+      "skuCode": "TH-KB-RED",
+      "action": "reject",
+      "oldPriceCents": 549900,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "'abc' is not a valid amount"
+      ]
+    },
+    {
+      "line": 8,
+      "skuCode": "TH-PB-20K",
+      "action": "reject",
+      "oldPriceCents": 249900,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "duplicate SKU in file (first on line 2)"
+      ]
+    },
+    {
+      "line": 9,
+      "skuCode": "TH-CAM-1080",
+      "action": "reject",
+      "oldPriceCents": 349900,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "compare_at_price must be higher than price"
+      ]
+    },
+    {
+      "line": 10,
+      "skuCode": "TH-BAND-BLK",
+      "action": "reject",
+      "oldPriceCents": 199900,
+      "newPriceCents": null,
+      "compareAtCents": null,
+      "errors": [
+        "currency must be INR, got 'USD'"
+      ]
+    }
+  ],
+  "rowsTotal": 9,
+  "summary": {
+    "update": 2,
+    "unchanged": 1,
+    "reject": 6
+  }
+}
