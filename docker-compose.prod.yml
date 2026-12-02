@@ -1,0 +1,162 @@
+# Production / staging overrides:
+#   docker compose --env-file config/environments/production.env -f docker-compose.yml -f docker-compose.prod.yml up -d
+# - Images are pulled from GHCR by version tag (built, scanned and signed by .github/workflows/release.yml).
+# - Secrets come from files under ./secrets (mode 600, never committed) as Docker secrets, not env vars.
+# - Only nginx publishes ports (80/443). PostgreSQL and Redis have no published port and sit on an
+#   internal network with no route out.
+# - Encrypted backups run daily; see infra/backup and docs/deployment.md.
+x-secret-env: &secret-env
+  DATABASE_URL_FILE: /run/secrets/database_url
+  JWT_ACCESS_SECRET_FILE: /run/secrets/jwt_access_secret
+  SERVICE_TOKEN_SECRET_FILE: /run/secrets/service_token_secret
+  SANDBOX_API_KEY_FILE: /run/secrets/sandbox_api_key
+  SANDPAY_WEBHOOK_SECRET_FILE: /run/secrets/sandpay_webhook_secret
+  SANDSHIP_WEBHOOK_SECRET_FILE: /run/secrets/sandship_webhook_secret
+  DATABASE_URL: ""
+  JWT_ACCESS_SECRET: ""
+  SERVICE_TOKEN_SECRET: ""
+  SANDBOX_API_KEY: ""
+  SANDPAY_WEBHOOK_SECRET: ""
+  SANDSHIP_WEBHOOK_SECRET: ""
+  NODE_ENV: production
+  APP_ENV: ${APP_ENV:?set APP_ENV to staging or production}
+  MFA_DEV_ECHO: ${MFA_DEV_ECHO:-false}
+  SMTP_URL: ""
+  JOB_BACKEND: bullmq
+  RUN_JOBS_IN_API: "false"
+
+x-api-secrets: &api-secrets [database_url, jwt_access_secret, service_token_secret, sandbox_api_key, sandpay_webhook_secret, sandship_webhook_secret]
+x-py: &py
+  build: !reset null
+  ports: !reset []
+  read_only: true
+  tmpfs: [/tmp]
+  restart: always
+
+services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_PASSWORD: ""
+    secrets: [postgres_password]
+    restart: always
+  redis:
+    ports: !reset []
+    restart: always
+  mailpit: !reset null
+  seed: !reset null
+  migrate:
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-api:${IMAGE_TAG:?set IMAGE_TAG to a release version}
+    build: !reset null
+    environment: *secret-env
+    secrets: *api-secrets
+  api:
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-api:${IMAGE_TAG}
+    build: !reset null
+    ports: !reset []
+    environment: *secret-env
+    secrets: *api-secrets
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      engine: { condition: service_healthy }
+      sandbox: { condition: service_healthy }
+    read_only: true
+    deploy: { resources: { limits: { memory: 512M } } }
+    restart: always
+  worker:
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-api:${IMAGE_TAG}
+    build: !reset null
+    environment: *secret-env
+    secrets: *api-secrets
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    read_only: true
+    deploy: { resources: { limits: { memory: 384M } } }
+    restart: always
+  engine:
+    <<: *py
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-engine:${IMAGE_TAG}
+    environment: { SERVICE_TOKEN_SECRET: "", SERVICE_TOKEN_SECRET_FILE: /run/secrets/service_token_secret }
+    secrets: [service_token_secret]
+    deploy: { resources: { limits: { memory: 256M } } }
+  recommender:
+    <<: *py
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-recommender:${IMAGE_TAG}
+    environment: { SERVICE_TOKEN_SECRET: "", SERVICE_TOKEN_SECRET_FILE: /run/secrets/service_token_secret }
+    secrets: [service_token_secret]
+    deploy: { resources: { limits: { memory: 384M } } }
+  sandbox:
+    # Kept in staging/production-like environments as the payment/shipping/storage sandbox (no real money).
+    <<: *py
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-sandbox:${IMAGE_TAG}
+    environment:
+      SANDBOX_API_KEY: ""
+      SANDBOX_API_KEY_FILE: /run/secrets/sandbox_api_key
+      SANDPAY_WEBHOOK_SECRET: ""
+      SANDPAY_WEBHOOK_SECRET_FILE: /run/secrets/sandpay_webhook_secret
+      SANDSHIP_WEBHOOK_SECRET: ""
+      SANDSHIP_WEBHOOK_SECRET_FILE: /run/secrets/sandship_webhook_secret
+      ALLOWED_WEBHOOK_PREFIXES: http://api:4000
+      DATA_DIR: /data
+    secrets: [sandbox_api_key, sandpay_webhook_secret, sandship_webhook_secret]
+    deploy: { resources: { limits: { memory: 256M } } }
+  web:
+    image: ghcr.io/${GHCR_OWNER}/marketsphere-web:${IMAGE_TAG}
+    build: !reset null
+    ports: !reset []
+    environment:
+      JWT_ACCESS_SECRET: ""
+      JWT_ACCESS_SECRET_FILE: /run/secrets/jwt_access_secret
+      SHOW_DEMO_ACCOUNTS: ${SHOW_DEMO_ACCOUNTS:-false}
+    secrets: [jwt_access_secret]
+    restart: always
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    networks: [edge]
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./infra/nginx/acme:/var/www/acme:ro
+      - nginx-cache:/var/cache/nginx
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    depends_on: [web, api]
+    restart: always
+
+  backup:
+    build: ./infra/backup
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-marketsphere}
+      PGPASSFILE: /run/secrets/pgpass
+      PGDATABASE: ${POSTGRES_DB:-marketsphere}
+      BACKUP_KEY_FILE: /run/secrets/backup_key
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+    secrets: [pgpass, backup_key]
+    networks: [data]
+    volumes: ["./backups:/backups"]
+    depends_on: [db]
+    restart: always
+
+networks:
+  data:
+    internal: true # no outbound internet and no published ports; only containers on this network reach the database
+
+volumes:
+  nginx-cache:
+
+secrets:
+  postgres_password: { file: ./secrets/postgres_password }
+  database_url: { file: ./secrets/database_url }
+  jwt_access_secret: { file: ./secrets/jwt_access_secret }
+  service_token_secret: { file: ./secrets/service_token_secret }
+  sandbox_api_key: { file: ./secrets/sandbox_api_key }
+  sandpay_webhook_secret: { file: ./secrets/sandpay_webhook_secret }
+  sandship_webhook_secret: { file: ./secrets/sandship_webhook_secret }
+  pgpass: { file: ./secrets/pgpass }
+  backup_key: { file: ./secrets/backup_key }

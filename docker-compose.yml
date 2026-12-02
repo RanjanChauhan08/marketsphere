@@ -1,0 +1,158 @@
+# Local development / demo stack: copy .env.example to .env, then `docker compose up --build`.
+# Published ports (all bound to 127.0.0.1 only; change them in .env): web 3300, API 4300, Mailpit UI 8325,
+# provider sandbox 8330 (to watch/fault-inject SandPay & SandShip).
+# Networks: "edge" for user-facing and service-to-service traffic; "data" is the only network PostgreSQL
+# and Redis are on. In production (docker-compose.prod.yml) "data" is internal: no route out, no ports.
+name: marketsphere
+
+x-api-env: &api-env
+  NODE_ENV: ${NODE_ENV:-development}
+  APP_ENV: ${APP_ENV:-local}
+  DATABASE_URL: postgres://${POSTGRES_USER:-marketsphere}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-marketsphere}
+  REDIS_URL: redis://redis:6379/0
+  JOB_BACKEND: bullmq
+  RUN_JOBS_IN_API: "false"
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+  SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET:?set SERVICE_TOKEN_SECRET in .env}
+  ENGINE_URL: http://engine:8000
+  RECOMMENDER_URL: http://recommender:8100
+  SANDBOX_URL: http://sandbox:8300
+  SANDBOX_API_KEY: ${SANDBOX_API_KEY:?set SANDBOX_API_KEY in .env}
+  SANDPAY_WEBHOOK_SECRET: ${SANDPAY_WEBHOOK_SECRET:?set SANDPAY_WEBHOOK_SECRET in .env}
+  SANDSHIP_WEBHOOK_SECRET: ${SANDSHIP_WEBHOOK_SECRET:?set SANDSHIP_WEBHOOK_SECRET in .env}
+  PUBLIC_API_URL: http://api:4000
+  SMTP_URL: smtp://mailpit:1025
+  MFA_DEV_ECHO: ${MFA_DEV_ECHO:-true}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+x-py-health: &py-health
+  interval: 10s
+  timeout: 3s
+  retries: 6
+  start_period: 10s
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-marketsphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-marketsphere}
+    volumes: [db-data:/var/lib/postgresql/data]
+    networks: [data]
+    ports: ["127.0.0.1:${DB_HOST_PORT:-55435}:5432"] # local tools and tests only; removed in production
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"] # never drop queued jobs
+    volumes: [redis-data:/data]
+    networks: [data]
+    ports: ["127.0.0.1:${REDIS_HOST_PORT:-56382}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit: # email sandbox: catches every message; nothing reaches real inboxes
+    image: axllent/mailpit:v1.21
+    networks: [edge]
+    ports: ["127.0.0.1:${MAIL_UI_HOST_PORT:-8325}:8025"]
+
+  engine: # Python pricing, feed validation and settlement engine
+    build: ./services/engine
+    environment:
+      SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET}
+    networks: [edge]
+    restart: unless-stopped
+
+  recommender: # FastAPI recommendations (the API falls back to "popular in category" if this is down)
+    build: ./services/recommender
+    environment:
+      SERVICE_TOKEN_SECRET: ${SERVICE_TOKEN_SECRET}
+    networks: [edge]
+    restart: unless-stopped
+
+  sandbox: # SandPay / SandShip / SandStore: signed webhooks, retries, duplicate delivery, fault injection
+    build: ./services/sandbox
+    environment:
+      SANDBOX_API_KEY: ${SANDBOX_API_KEY}
+      SANDPAY_WEBHOOK_SECRET: ${SANDPAY_WEBHOOK_SECRET}
+      SANDSHIP_WEBHOOK_SECRET: ${SANDSHIP_WEBHOOK_SECRET}
+      ALLOWED_WEBHOOK_PREFIXES: http://api:4000
+      SANDSHIP_AUTO_ADVANCE_SECONDS: ${SANDSHIP_AUTO_ADVANCE_SECONDS:-60}
+      DATA_DIR: /data
+    volumes: [sandbox-data:/data] # object storage and provider state survive restarts
+    networks: [edge]
+    ports: ["127.0.0.1:${SANDBOX_HOST_PORT:-8330}:8300"]
+    restart: unless-stopped
+
+  migrate:
+    build: ./apps/api
+    command: ["node", "dist/db/migrate-cli.js"]
+    environment: *api-env
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  seed:
+    build: ./apps/api
+    command: ["node", "dist/db/seed.js"]
+    environment: *api-env
+    networks: [data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
+  api:
+    build: ./apps/api
+    environment: *api-env
+    networks: [edge, data]
+    ports: ["127.0.0.1:${API_HOST_PORT:-4300}:4000"]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      engine: { condition: service_healthy }
+      sandbox: { condition: service_healthy }
+      recommender: { condition: service_started } # optional dependency: the API degrades gracefully
+    restart: unless-stopped
+
+  worker: # outbox relay, notifications, provider calls (labels, refunds) and scheduled maintenance
+    build: ./apps/api
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    networks: [edge, data]
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f worker.js >/dev/null || exit 1"]
+      interval: 30s
+    restart: unless-stopped
+
+  web:
+    build: ./apps/web
+    environment:
+      API_URL: http://api:4000
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      SHOW_DEMO_ACCOUNTS: ${SHOW_DEMO_ACCOUNTS:-true}
+    networks: [edge]
+    ports: ["127.0.0.1:${WEB_HOST_PORT:-3300}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  data: {} # locally the DB/Redis ports are published on 127.0.0.1 for tests and tools
+
+volumes:
+  db-data:
+  redis-data:
+  sandbox-data:
