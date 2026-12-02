@@ -1,0 +1,23 @@
+# Reviews are requested automatically; branch protection requires an approval from the owners.
+# Replace @RanjanChauhan08 with real team accounts. Changes to money, stock, access control or the schema
+# also trigger the "Money / stock / access review" workflow, which needs a second, non-author approval.
+*                                              @RanjanChauhan08
+# Access control and tenant (seller / warehouse) isolation
+/apps/api/src/lib/permissions.ts               @RanjanChauhan08
+/apps/api/src/lib/ownership.ts                 @RanjanChauhan08
+/apps/api/src/middleware/auth.ts               @RanjanChauhan08
+/apps/api/src/modules/auth/                    @RanjanChauhan08
+/apps/web/src/lib/auth/                        @RanjanChauhan08
+/apps/web/src/middleware.ts                    @RanjanChauhan08
+# Money and stock: reservations, checkout, payments, refunds, settlements
+/apps/api/src/modules/inventory/               @RanjanChauhan08
+/apps/api/src/modules/orders/                  @RanjanChauhan08
+/apps/api/src/modules/webhooks/                @RanjanChauhan08
+/apps/api/src/modules/settlements/             @RanjanChauhan08
+/services/engine/app/pricing.py                @RanjanChauhan08
+# Schema (migrations are reviewed; released ones are immutable)
+/apps/api/src/db/migrations/                   @RanjanChauhan08
+# Delivery pipeline and infrastructure
+/.github/                                      @RanjanChauhan08
+/infra/                                        @RanjanChauhan08
+/docker-compose*.yml                           @RanjanChauhan08

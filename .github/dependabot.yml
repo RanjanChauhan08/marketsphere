@@ -1,0 +1,13 @@
+version: 2
+updates:
+  - { package-ecosystem: npm, directory: /apps/api, schedule: { interval: weekly }, open-pull-requests-limit: 5, commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: npm, directory: /apps/web, schedule: { interval: weekly }, open-pull-requests-limit: 5, commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: pip, directory: /services/engine, schedule: { interval: weekly }, commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: pip, directory: /services/recommender, schedule: { interval: weekly }, commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: pip, directory: /services/sandbox, schedule: { interval: weekly }, commit-message: { prefix: "chore(deps)" } }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly }, commit-message: { prefix: "ci" } }
+  - { package-ecosystem: docker, directory: /apps/api, schedule: { interval: monthly } }
+  - { package-ecosystem: docker, directory: /apps/web, schedule: { interval: monthly } }
+  - { package-ecosystem: docker, directory: /services/engine, schedule: { interval: monthly } }
+  - { package-ecosystem: docker, directory: /services/recommender, schedule: { interval: monthly } }
+  - { package-ecosystem: docker, directory: /services/sandbox, schedule: { interval: monthly } }

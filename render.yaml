@@ -1,0 +1,108 @@
+# Render Blueprint for the live demo (managed hosting with HTTPS on *.onrender.com):
+#   Dashboard -> New -> Blueprint -> pick this repository -> Apply.
+# Free-plan constraints (see docs/deployment.md): services sleep after 15 minutes idle, no background
+# workers, no persistent disks, one free Postgres per workspace. Therefore:
+#   - the API runs background jobs itself from the PostgreSQL outbox (JOB_BACKEND=inline, RUN_JOBS_IN_API=true)
+#     and migrates + seeds synthetic data at start-up;
+#   - the database is a SEPARATE "marketsphere" database created on the workspace's existing free Postgres
+#     server (worksphere-db). Credentials come from Render (fromDatabase); nobody copies a password. On a paid
+#     plan, add a marketsphere-db database and set DATABASE_URL fromDatabase instead.
+#   - the provider sandbox keeps its state on the container filesystem (lost on restart; demo only).
+
+envVarGroups:
+  - name: marketsphere-shared
+    envVars:
+      - key: JWT_ACCESS_SECRET # API signs tokens; the web app verifies the role claim
+        generateValue: true
+      - key: SERVICE_TOKEN_SECRET # API <-> pricing engine / recommender
+        generateValue: true
+      - key: SANDBOX_API_KEY # API -> SandPay / SandShip / SandStore
+        generateValue: true
+      - key: SANDPAY_WEBHOOK_SECRET # SandPay -> API webhook signatures
+        generateValue: true
+      - key: SANDSHIP_WEBHOOK_SECRET # SandShip -> API webhook signatures
+        generateValue: true
+
+services:
+  - type: web
+    name: marketsphere-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: marketsphere-shared
+      - { key: NODE_ENV, value: production }
+      - { key: APP_ENV, value: staging }
+      - key: SHARED_PG_HOST
+        fromDatabase: { name: worksphere-db, property: host }
+      - key: SHARED_PG_PORT
+        fromDatabase: { name: worksphere-db, property: port }
+      - key: SHARED_PG_USER
+        fromDatabase: { name: worksphere-db, property: user }
+      - key: SHARED_PG_PASSWORD
+        fromDatabase: { name: worksphere-db, property: password }
+      - key: SHARED_PG_DATABASE
+        fromDatabase: { name: worksphere-db, property: database }
+      - { key: DATABASE_NAME, value: marketsphere }
+      - { key: JOB_BACKEND, value: inline }
+      - { key: RUN_JOBS_IN_API, value: "true" }
+      - { key: MIGRATE_ON_START, value: "true" }
+      - { key: SEED_DEMO_DATA, value: "true" } # synthetic demo accounts for the review
+      - { key: MFA_DEV_ECHO, value: "true" } # demo aid: operator one-time codes shown on screen
+      - key: ENGINE_URL
+        fromService: { type: web, name: marketsphere-engine, envVarKey: RENDER_EXTERNAL_URL }
+      - key: RECOMMENDER_URL
+        fromService: { type: web, name: marketsphere-recommender, envVarKey: RENDER_EXTERNAL_URL }
+      - key: SANDBOX_URL
+        fromService: { type: web, name: marketsphere-sandbox, envVarKey: RENDER_EXTERNAL_URL }
+      - { key: PROVIDER_TIMEOUT_MS, value: "20000" } # free services may be waking up
+      - { key: LOG_LEVEL, value: info }
+
+  - type: web
+    name: marketsphere-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: ./apps/web
+    healthCheckPath: /login
+    envVars:
+      - fromGroup: marketsphere-shared
+      - key: API_URL
+        fromService: { type: web, name: marketsphere-api, envVarKey: RENDER_EXTERNAL_URL }
+      - { key: SHOW_DEMO_ACCOUNTS, value: "true" }
+
+  - type: web
+    name: marketsphere-engine
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/engine/Dockerfile
+    dockerContext: ./services/engine
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: marketsphere-shared
+
+  - type: web
+    name: marketsphere-recommender
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/recommender/Dockerfile
+    dockerContext: ./services/recommender
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: marketsphere-shared
+
+  - type: web
+    name: marketsphere-sandbox
+    runtime: docker
+    plan: free
+    dockerfilePath: ./services/sandbox/Dockerfile
+    dockerContext: ./services/sandbox
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: marketsphere-shared
+      - key: ALLOWED_WEBHOOK_PREFIXES # webhooks may only be delivered to our API (SSRF guard)
+        fromService: { type: web, name: marketsphere-api, envVarKey: RENDER_EXTERNAL_URL }
+      - { key: SANDSHIP_AUTO_ADVANCE_SECONDS, value: "120" } # parcels move on by themselves for the demo
+      - { key: DATA_DIR, value: /tmp/sandbox-data }
