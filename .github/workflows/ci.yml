@@ -1,0 +1,220 @@
+# Quality and security gate for every push and pull request. Branch protection requires all jobs.
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**", "hotfix/**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (lint, types, OpenAPI drift, tests incl. overselling/idempotency/isolation, coverage)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/api } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: marketsphere_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/marketsphere_test
+      TEST_REDIS_URL: redis://localhost:6379/15
+      PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - uses: actions/setup-python@v5 # the API integration tests start the real pricing engine, recommender and provider sandbox
+        with: { python-version: "3.13" }
+      - run: pip install -r ../../services/engine/requirements.txt -r ../../services/recommender/requirements.txt -r ../../services/sandbox/requirements.txt
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run openapi:check # the spec is generated from the code; fail if someone forgot to regenerate
+      - run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: api-test-results, path: "apps/api/coverage\napps/api/reports" }
+
+  migrations:
+    name: Migration checks (fresh apply, re-run is a no-op, no edits to released migrations)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/api } }
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: marketsphere_migrate }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/marketsphere_migrate
+      JWT_ACCESS_SECRET: ci-only-secret-that-is-at-least-32-characters
+      SERVICE_TOKEN_SECRET: ci-only-secret-that-is-at-least-32-characters
+      SANDBOX_API_KEY: ci-only-sandbox-key-that-is-at-least-32-chars
+      SANDPAY_WEBHOOK_SECRET: ci-only-sandpay-secret-at-least-32-chars
+      SANDSHIP_WEBHOOK_SECRET: ci-only-sandship-secret-at-least-32-char
+      JOB_BACKEND: inline
+      RUN_JOBS_IN_API: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/api/package-lock.json }
+      - run: npm ci
+      - name: Apply every migration to an empty database, then again (must be a no-op)
+        run: npm run migrate && npm run migrate | tee /tmp/second.txt && ! grep -q applied /tmp/second.txt
+      - name: Seed synthetic data on top
+        run: npm run seed
+      - name: Released migrations are immutable (add a new file instead of editing one)
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-status "origin/${{ github.base_ref }}"...HEAD -- src/db/migrations | awk '$1 != "A" {print $2}')
+          if [ -n "$changed" ]; then echo "::error::Edited or deleted migrations: $changed"; exit 1; fi
+
+  web:
+    name: Web (lint, types, unit/component/route tests)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: web-test-results, path: "apps/web/coverage\napps/web/reports" }
+
+  python:
+    name: Python services (ruff, pytest, coverage, benchmarks)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [engine, recommender, sandbox]
+    defaults: { run: { working-directory: "services/${{ matrix.service }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: "services/${{ matrix.service }}/requirements-dev.txt" }
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: mkdir -p reports && pytest --cov=app --cov-report=term --cov-report=xml:reports/coverage.xml --junitxml=reports/junit.xml
+      - name: Benchmark (pricing/feed throughput; recommender hit-rate vs popularity baseline)
+        if: matrix.service != 'sandbox'
+        run: python bench.py | tee reports/benchmark.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "python-${{ matrix.service }}-results", path: "services/${{ matrix.service }}/reports" }
+
+  contract:
+    name: API contract (OpenAPI lint + Postman collection up to date)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npx --yes @redocly/cli@1 lint apps/api/openapi.yaml
+      - run: pip install pyyaml && python scripts/openapi_to_postman.py && git diff --exit-code docs/api/
+
+  e2e:
+    name: End-to-end (Playwright, full stack)
+    runs-on: ubuntu-latest
+    needs: [api, web, python]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: marketsphere, POSTGRES_PASSWORD: marketsphere, POSTGRES_DB: marketsphere_e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U marketsphere" --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env: { PYTHON: python, E2E_DATABASE_URL: "postgres://marketsphere:marketsphere@localhost:5432/marketsphere_e2e" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install -r services/engine/requirements.txt -r services/recommender/requirements.txt -r services/sandbox/requirements.txt
+      - run: npm ci
+        working-directory: apps/api
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run test:e2e
+        working-directory: apps/web
+      - name: Capture evidence screenshots
+        run: EVIDENCE=1 npx playwright test evidence --project=desktop
+        working-directory: apps/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: playwright-report, path: "apps/web/playwright-report\nevidence/screenshots" }
+
+  security:
+    name: Security (dependencies, secrets, static analysis)
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # full history for the secret scan
+      - name: Secret scan (gitleaks, full history)
+        uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: npm audit (production dependencies, high and above fail the build)
+        run: |
+          (cd apps/api && npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high)
+          (cd apps/web && npm ci --ignore-scripts && npm audit --omit=dev --audit-level=high)
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: pip-audit
+        run: pip install pip-audit && pip-audit -r services/engine/requirements.txt -r services/recommender/requirements.txt -r services/sandbox/requirements.txt
+      - name: Filesystem and config scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { scan-type: fs, scan-ref: ., scanners: "vuln,misconfig,secret", severity: "HIGH,CRITICAL", exit-code: "1", ignore-unfixed: true }
+
+  images:
+    name: Build and scan images
+    runs-on: ubuntu-latest
+    needs: [api, web, python]
+    strategy:
+      matrix:
+        include:
+          - { name: api, context: apps/api }
+          - { name: web, context: apps/web }
+          - { name: engine, context: services/engine }
+          - { name: recommender, context: services/recommender }
+          - { name: sandbox, context: services/sandbox }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with: { context: "${{ matrix.context }}", load: true, tags: "marketsphere-${{ matrix.name }}:ci", cache-from: type=gha, cache-to: "type=gha,mode=max" }
+      - name: Image vulnerability scan (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: "marketsphere-${{ matrix.name }}:ci", severity: "HIGH,CRITICAL", exit-code: "1", ignore-unfixed: true }
+      - name: Runs as non-root
+        run: test "$(docker image inspect marketsphere-${{ matrix.name }}:ci --format '{{.Config.User}}')" != ""
+      - name: Compose files are valid
+        if: matrix.name == 'api'
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          mkdir -p secrets && for s in postgres_password database_url jwt_access_secret service_token_secret sandbox_api_key sandpay_webhook_secret sandship_webhook_secret pgpass backup_key; do echo x > secrets/$s; done
+          APP_ENV=staging IMAGE_TAG=ci GHCR_OWNER=x DOMAIN=x docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q

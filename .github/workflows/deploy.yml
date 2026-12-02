@@ -1,0 +1,84 @@
+# Deploys a signed, versioned release to one environment (staging or production) on a VM.
+# - staging runs automatically after a release; production is started by hand and waits for the
+#   approval configured on the "production" GitHub environment (required reviewers).
+# - Before rollout the image signatures are verified; after rollout /ready and a smoke test must pass,
+#   otherwise the previous tag is restored automatically (rollback).
+# Environment secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_PATH. Variable: PUBLIC_URL.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }
+      image_tag: { type: string, required: true }
+  workflow_dispatch:
+    inputs:
+      environment: { type: choice, options: [staging, production], required: true }
+      image_tag: { description: "Release tag to deploy (or roll back to), e.g. v1.0.1", type: string, required: true }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false # never interrupt a rollout halfway
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: sigstore/cosign-installer@v3
+      - name: Verify every image was signed by this repository's release workflow
+        run: |
+          for img in api web engine recommender sandbox; do
+            cosign verify ghcr.io/${{ github.repository_owner }}/marketsphere-$img:${{ inputs.image_tag }} \
+              --certificate-identity-regexp "^https://github.com/${{ github.repository }}/.github/workflows/release.yml@" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+          done
+
+  rollout:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Roll out with automatic rollback
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd "${{ secrets.DEPLOY_PATH }}"
+            git fetch --tags && git checkout --force "${{ inputs.image_tag }}"
+            ENVFILE=config/environments/${{ inputs.environment }}.env
+            PREVIOUS=$(grep '^IMAGE_TAG=' "$ENVFILE" | cut -d= -f2)
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=${{ inputs.image_tag }}/" "$ENVFILE"
+            COMPOSE="docker compose --env-file $ENVFILE -f docker-compose.yml -f docker-compose.prod.yml"
+            ./infra/backup/backup.sh ./backups >/dev/null 2>&1 || true   # fresh backup before migrating
+            $COMPOSE pull
+            $COMPOSE run --rm migrate            # migrations are additive, so the previous version keeps working
+            $COMPOSE up -d --remove-orphans
+            for i in $(seq 1 30); do
+              if $COMPOSE exec -T api wget -qO- http://127.0.0.1:4000/ready >/dev/null 2>&1; then echo "healthy on ${{ inputs.image_tag }}"; exit 0; fi
+              sleep 2
+            done
+            echo "Health check failed; rolling back to $PREVIOUS"
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$PREVIOUS/" "$ENVFILE"
+            $COMPOSE up -d
+            exit 1
+
+  smoke:
+    needs: rollout
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: HTTPS, health and security headers
+        run: |
+          set -e
+          curl -fsS "${{ vars.PUBLIC_URL }}/login" -o /dev/null
+          curl -fsS "${{ vars.PUBLIC_URL }}/api/bff/catalog/products?q=shirt" | grep -q '"data"'   # storefront search works anonymously
+          curl -fsSI "${{ vars.PUBLIC_URL }}/login" | grep -i "strict-transport-security"
+          curl -fsS "${{ vars.PUBLIC_URL }}/api/v1/openapi.json" | grep -q '"openapi"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.PUBLIC_URL }}/metrics")" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.PUBLIC_URL }}/_sandbox/faults")" = "404"

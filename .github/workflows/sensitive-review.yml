@@ -1,0 +1,53 @@
+# Explicit review for changes that affect money, stock, access control or the database schema (Assessment 10).
+# Adds the `sensitive-review` label, posts the review checklist, and fails until a reviewer OTHER than the
+# author has approved the current head commit. Branch protection lists this check as required.
+name: Money / stock / access review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const SENSITIVE = [
+              /^apps\/api\/src\/lib\/(permissions|ownership|providers|state)\.ts$/,
+              /^apps\/api\/src\/middleware\/auth\.ts$/,
+              /^apps\/api\/src\/modules\/(auth|inventory|orders|webhooks|settlements|returns)\//,
+              /^services\/engine\/app\/pricing\.py$/,
+              /^apps\/api\/src\/db\/migrations\//,
+              /^apps\/web\/src\/(middleware\.ts|lib\/auth\/)/,
+            ];
+            const pr = context.payload.pull_request;
+            const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number });
+            const hits = files.map((f) => f.filename).filter((f) => SENSITIVE.some((r) => r.test(f)));
+            if (!hits.length) { core.info('No money, stock, access-control or schema changes.'); return; }
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: ['sensitive-review'] });
+            const marker = '<!-- sensitive-review -->';
+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pr.number });
+            if (!comments.some((c) => c.body.includes(marker)))
+              await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: `${marker}
+            ### Money / stock / access change — explicit review required
+            Files: ${hits.map((h) => '`' + h + '`').join(', ')}
+
+            Reviewer checklist:
+            - [ ] Stock changes still go through the conditional reservation UPDATE / ledger (no read-modify-write); \`stock_not_oversold\` kept
+            - [ ] Money stays in integer paise; refunds still capped (\`payments_refund_cap\`) and idempotent
+            - [ ] Webhooks still signature-checked and de-duplicated on (provider, event_id)
+            - [ ] Seller/warehouse isolation unchanged (another seller's resource → 404) and tested
+            - [ ] Migrations additive; constraints kept; no released migration edited
+            - [ ] Capstone/concurrency tests updated if behaviour changed` });
+            const reviews = await github.paginate(github.rest.pulls.listReviews, { ...context.repo, pull_number: pr.number });
+            const ok = reviews.some((r) => r.state === 'APPROVED' && r.user.login !== pr.user.login && r.commit_id === pr.head.sha);
+            if (!ok) core.setFailed(`Changes to ${hits.length} money/stock/access/schema file(s) need an approval of the latest commit from someone other than the author.`);

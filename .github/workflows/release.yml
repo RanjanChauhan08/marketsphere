@@ -1,0 +1,56 @@
+# Release: on a version tag (vX.Y.Z), build versioned images, push them to GHCR, attach an SBOM and
+# provenance, and sign them with Sigstore cosign (keyless, GitHub OIDC). Then deploy to staging.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write # keyless signing
+  attestations: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: api, context: apps/api }
+          - { name: web, context: apps/web }
+          - { name: engine, context: services/engine }
+          - { name: recommender, context: services/recommender }
+          - { name: sandbox, context: services/sandbox }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: ghcr.io/${{ github.repository_owner }}/marketsphere-${{ matrix.name }}:${{ github.ref_name }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign the image digest (keyless)
+        run: cosign sign --yes ghcr.io/${{ github.repository_owner }}/marketsphere-${{ matrix.name }}@${{ steps.build.outputs.digest }}
+
+  github-release:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release create "${{ github.ref_name }}" --generate-notes --verify-tag
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+
+  staging:
+    needs: images
+    uses: ./.github/workflows/deploy.yml
+    with: { environment: staging, image_tag: "${{ github.ref_name }}" }
+    secrets: inherit
