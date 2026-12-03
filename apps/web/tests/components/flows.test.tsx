@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Checkout } from '@/components/store/Checkout';
 import { CartPage } from '@/components/store/CartPage';
-import { PickPack } from '@/components/warehouse/Warehouse';
+import { PickPack, StockPage } from '@/components/warehouse/Warehouse';
 import { Discounts } from '@/components/seller/SellerPages';
 import { DataTable } from '@/components/ui/DataTable';
 import { renderWithProviders, routeFetch } from '../utils';
@@ -143,6 +143,51 @@ describe('warehouse pick & pack', () => {
     expect((await screen.findAllByText(/Shipment created for MS-100200/)).length).toBeGreaterThan(0);
     const call = fetchMock.calls.find((c) => c.key === 'POST /api/bff/warehouse/shipments')!;
     expect(JSON.parse(String(call.init?.body))).toEqual({ sellerOrderId: 'so1', items: [{ orderItemId: 'oi1', quantity: 2 }] });
+    expect(new Headers(call.init?.headers).get('idempotency-key')).toBeTruthy();
+  });
+});
+
+describe('warehouse stock (INC-2 regression)', () => {
+  it('sends write-offs as a positive unit count with the damage kind (the API applies the sign)', async () => {
+    const fetchMock = routeFetch({
+      'GET /api/bff/warehouse/warehouses': () => ({
+        status: 200,
+        body: { data: [{ id: 'w1', code: 'BLR1', name: 'Bengaluru', city: 'Bengaluru' }] },
+      }),
+      'GET /api/bff/warehouse/stock': () => ({
+        status: 200,
+        body: {
+          data: [
+            {
+              sku_id: 's1',
+              sku_code: 'UT-TEE',
+              title: 'Tee',
+              seller_name: 'Urban Threads',
+              warehouse_id: 'w1',
+              warehouse_code: 'BLR1',
+              on_hand: 5,
+              reserved: 0,
+              available: 5,
+              low_stock_threshold: 3,
+            },
+          ],
+        },
+      }),
+      'POST /api/bff/warehouse/stock/movements': () => ({ status: 201, body: { data: { applied: true } } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithProviders(<StockPage />, { role: 'warehouse_operator' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Adjust' }));
+    await user.selectOptions(screen.getByLabelText('Movement'), 'damage');
+    const units = screen.getByLabelText('Units');
+    await user.clear(units);
+    await user.type(units, '2');
+    await user.type(screen.getByLabelText(/Reason/), 'Water damage');
+    await user.click(screen.getByRole('button', { name: 'Record movement' }));
+    await waitFor(() => expect(fetchMock.calls.some((c) => c.key === 'POST /api/bff/warehouse/stock/movements')).toBe(true));
+    const call = fetchMock.calls.find((c) => c.key === 'POST /api/bff/warehouse/stock/movements')!;
+    expect(JSON.parse(String(call.init?.body))).toMatchObject({ skuId: 's1', warehouseId: 'w1', kind: 'damage', quantity: 2 });
     expect(new Headers(call.init?.headers).get('idempotency-key')).toBeTruthy();
   });
 });
