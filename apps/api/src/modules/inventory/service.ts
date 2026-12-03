@@ -18,6 +18,7 @@ import { recordAudit } from '../../lib/audit.js';
 import type { Actor } from '../../lib/context.js';
 import { AppError } from '../../lib/errors.js';
 import { reservationOutcomes } from '../../lib/metrics.js';
+import { afterCommit } from '../../db/tx.js';
 import { bumpCatalogVersion } from '../catalog/cache.js';
 
 export type MovementKind = 'receive' | 'adjust' | 'reserve' | 'release' | 'commit' | 'return_restock' | 'damage';
@@ -58,7 +59,8 @@ export async function applyMovement(db: Db, m: Movement): Promise<boolean> {
   );
   if (!inserted.rowCount) return false;
   await upsertLevel(db, m.skuId, m.warehouseId, m.onHandDelta, m.reservedDelta);
-  await bumpCatalogVersion();
+  // Invalidate cached search only once the change is visible to other connections.
+  afterCommit(db, bumpCatalogVersion);
   return true;
 }
 
@@ -103,7 +105,7 @@ export async function reserve(db: Db, p: { skuId: string; qty: number; orderId: 
         [p.skuId, c.warehouse_id, p.qty, p.orderId, `reserve:${p.orderItemKey}`],
       );
       reservationOutcomes.inc({ outcome: 'reserved' });
-      await bumpCatalogVersion();
+      afterCommit(db, bumpCatalogVersion);
       return { warehouseId: c.warehouse_id };
     }
   }

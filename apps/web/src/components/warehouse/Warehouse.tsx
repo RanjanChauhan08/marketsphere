@@ -197,7 +197,8 @@ function StockMoveForm({
     const v = stockMoveSchema.parse(values);
     if (!sku) return setError('Choose a SKU.');
     if (!warehouseId) return setError('Choose a warehouse.');
-    const quantity = v.kind === 'damage' ? -Math.abs(v.quantity) : v.kind === 'receive' ? Math.abs(v.quantity) : v.quantity;
+    // Receipts and write-offs are entered as positive unit counts (the API applies the sign); corrections are ±.
+    const quantity = v.kind === 'adjust' ? v.quantity : Math.abs(v.quantity);
     try {
       await move.mutateAsync({
         path: 'warehouse/stock/movements',
