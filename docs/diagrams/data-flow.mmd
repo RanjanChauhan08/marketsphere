@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Browser
+    S[Storefront] --- P[Seller / Warehouse / Support / Admin portals]
+  end
+  Browser -- HTTPS --> NX[nginx<br/>TLS, HSTS, CDN-style cache]
+  NX --> WEB[Next.js web<br/>BFF: httpOnly cookies]
+  WEB -- Bearer JWT --> API[Express API<br/>business rules, RBAC, ownership]
+  API --> PG[(PostgreSQL<br/>system of record)]
+  API --> RD[(Redis<br/>queues, cache, rate limits)]
+  WK[Worker<br/>BullMQ: outbox, emails,<br/>labels, refunds, schedules] --> PG
+  WK --> RD
+  API -- service token --> ENG[Pricing & feed engine<br/>FastAPI]
+  API -- service token --> REC[Recommender<br/>FastAPI]
+  API & WK -- API key + Idempotency-Key --> SBX[Provider sandbox<br/>SandPay · SandShip · SandStore]
+  SBX -- signed webhooks --> API
+  WK -- SMTP --> MAIL[Mailpit<br/>email sandbox]

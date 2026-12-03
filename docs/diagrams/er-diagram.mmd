@@ -1,0 +1,83 @@
+erDiagram
+  USERS ||--o{ SESSIONS : has
+  USERS ||--o| SELLERS : "owns (seller role)"
+  USERS ||--o{ WAREHOUSE_STAFF : "assigned (operator)"
+  WAREHOUSES ||--o{ WAREHOUSE_STAFF : ""
+  SELLERS ||--o{ PRODUCTS : lists
+  CATEGORIES ||--o{ PRODUCTS : classifies
+  PRODUCTS ||--|{ SKUS : "variants (product_id, seller_id)"
+  SKUS ||--o{ PRICE_CHANGES : "history"
+  PRODUCTS ||--o{ PRODUCT_IMAGES : ""
+  UPLOADS ||--o{ PRODUCT_IMAGES : ""
+  SELLERS ||--o{ FEED_IMPORTS : ""
+  SKUS ||--o{ STOCK_LEVELS : "per warehouse"
+  WAREHOUSES ||--o{ STOCK_LEVELS : ""
+  SKUS ||--o{ STOCK_MOVEMENTS : "ledger"
+  USERS ||--o{ CARTS : "customer"
+  CARTS ||--o{ CART_ITEMS : ""
+  SKUS ||--o{ CART_ITEMS : ""
+  USERS ||--o{ ORDERS : places
+  DISCOUNTS ||--o{ ORDERS : "applied to"
+  DISCOUNTS ||--o{ DISCOUNT_REDEMPTIONS : ""
+  ORDERS ||--|{ SELLER_ORDERS : "one per seller"
+  SELLER_ORDERS ||--|{ ORDER_ITEMS : "(seller_order_id, seller_id)"
+  SKUS ||--o{ ORDER_ITEMS : "(sku_id, seller_id)"
+  ORDER_ITEMS ||--o| RESERVATIONS : holds
+  ORDERS ||--o{ PAYMENTS : "max one succeeded"
+  PAYMENTS ||--o{ REFUNDS : "sum <= amount"
+  SELLER_ORDERS ||--o{ SHIPMENTS : ""
+  SHIPMENTS ||--|{ SHIPMENT_ITEMS : ""
+  ORDER_ITEMS ||--o{ SHIPMENT_ITEMS : ""
+  SHIPMENTS ||--o{ SHIPMENT_EVENTS : "seq"
+  ORDER_ITEMS ||--o{ RETURNS : ""
+  RETURNS ||--o| REFUNDS : "one live refund"
+  ORDER_ITEMS ||--o| REVIEWS : "one per item"
+  SELLERS ||--o{ SETTLEMENTS : "per period"
+  SETTLEMENTS ||--|{ SETTLEMENT_LINES : "sale or refund, once"
+  USERS ||--o{ SUPPORT_CASES : opens
+  SUPPORT_CASES ||--o{ SUPPORT_MESSAGES : ""
+  USERS ||--o{ AUDIT_EVENTS : "actor (append-only)"
+
+  SKUS {
+    uuid id PK
+    uuid product_id FK
+    uuid seller_id FK
+    text sku_code "unique per seller"
+    bigint price_cents "paise, 100..100000000"
+    int version "optimistic lock"
+  }
+  STOCK_LEVELS {
+    uuid sku_id PK
+    uuid warehouse_id PK
+    int on_hand ">= 0"
+    int reserved "CHECK reserved <= on_hand"
+  }
+  STOCK_MOVEMENTS {
+    bigint id PK
+    text kind "receive|adjust|reserve|release|commit|return_restock|damage"
+    int on_hand_delta
+    int reserved_delta
+    text idempotency_key "UNIQUE"
+  }
+  ORDERS {
+    uuid id PK
+    text number "MS-…"
+    text status "pending_payment|paid|completed|cancelled"
+    text checkout_key "UNIQUE per customer"
+    bigint total_cents "= subtotal - discount + shipping"
+    timestamptz payment_expires_at
+  }
+  PAYMENTS {
+    uuid id PK
+    text provider_payment_id
+    text status "one 'succeeded' per order"
+    bigint amount_cents
+    bigint refunded_cents "CHECK 0..amount"
+  }
+  WEBHOOK_EVENTS {
+    bigint id PK
+    text provider "UNIQUE with event_id"
+    text event_id
+    text outcome "applied|ignored|failed"
+    int deliveries
+  }

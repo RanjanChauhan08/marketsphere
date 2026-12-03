@@ -1,0 +1,31 @@
+flowchart TB
+  subgraph Client
+    B[Browser: storefront + 4 portals]
+  end
+  subgraph Edge
+    N[nginx: TLS 1.2/1.3, HSTS, CSP, rate limits,<br/>asset + image cache]
+  end
+  subgraph App["edge network"]
+    W[web: Next.js<br/>SSR + BFF route handlers]
+    A[api: Express<br/>/api/v1]
+    K[worker: BullMQ]
+    E[engine: FastAPI]
+    R[recommender: FastAPI]
+    S[sandbox: SandPay / SandShip / SandStore]
+    M[Mailpit / SMTP]
+  end
+  subgraph Data["data network (internal: no route out, no published ports)"]
+    P[(PostgreSQL)]
+    Q[(Redis)]
+  end
+  B --> N --> W
+  N -->|/api/docs, openapi.json| A
+  W -->|Bearer JWT from httpOnly cookie| A
+  A --> P & Q
+  K --> P & Q
+  A -->|service JWT| E
+  A -->|service JWT| R
+  A -->|API key + Idempotency-Key| S
+  K -->|labels, refunds| S
+  K --> M
+  S -->|HMAC-signed webhooks| A
