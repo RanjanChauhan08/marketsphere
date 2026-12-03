@@ -55,6 +55,37 @@ async function deliver(shipmentId: string) {
 }
 
 describe('unpaid orders', () => {
+  it('a paid order whose webhook was lost is reconciled with SandPay instead of being cancelled (INC-3)', async () => {
+    const sku = await freshSku(2, 50_000);
+    const c = await newCustomer();
+    await addToCart(c, sku.skuId, 1);
+    const o = await checkout(c);
+    await sandbox('/_sandbox/faults', { webhooks_drop: true });
+    try {
+      const paid = await api()
+        .post(`/api/v1/orders/${o.body.data.id}/pay`)
+        .set(await bearer(c))
+        .set('Idempotency-Key', key())
+        .send({ cardNumber: '4000000000000259', expMonth: 12, expYear: 2099, cvc: '123' }); // succeeds asynchronously
+      expect(paid.status).toBeLessThan(300);
+      expect(paid.body.data.status).toBe('processing');
+      await new Promise((r) => setTimeout(r, 1500)); // SandPay finishes the charge; its webhook is dropped
+    } finally {
+      await sandbox('/_sandbox/faults', { webhooks_drop: false });
+    }
+    // The customer was charged, but no webhook arrived: the order still looks unpaid and its window ends.
+    const before = await pool.query(`SELECT status FROM orders WHERE id = $1`, [o.body.data.id]);
+    expect(before.rows[0].status).toBe('pending_payment');
+    await pool.query(`UPDATE orders SET payment_expires_at = now() - interval '1 minute' WHERE id = $1`, [o.body.data.id]);
+    await expireUnpaidOrders();
+    const after = await pool.query(
+      `SELECT o.status, p.status AS payment FROM orders o JOIN payments p ON p.order_id = o.id WHERE o.id = $1`,
+      [o.body.data.id],
+    );
+    expect(after.rows[0]).toEqual({ status: 'paid', payment: 'succeeded' });
+    expect(await stock(sku.skuId)).toEqual({ on_hand: 1, reserved: 0 }); // committed, not released
+  });
+
   it('expire after the payment window: stock and discount use are given back', async () => {
     const sku = await freshSku(3, 60_000);
     const c = await newCustomer();

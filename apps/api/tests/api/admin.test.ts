@@ -20,6 +20,7 @@ import {
   TECH,
   URBAN,
   warehouseId,
+  WH_DEL,
   WH_BLR,
 } from '../helpers.js';
 
@@ -310,6 +311,17 @@ describe('administration', () => {
       .get('/api/v1/cart')
       .set(await bearer(c));
     expect(cart.body.data.items).toHaveLength(1);
+  });
+
+  it('admins can cover any warehouse; operators only see their own', async () => {
+    const all = await api()
+      .get('/api/v1/warehouse/warehouses')
+      .set(await bearer(ADMIN));
+    expect(all.body.data.map((w: { code: string }) => w.code).sort()).toEqual(['BLR1', 'DEL1', 'MUM1']);
+    const del = await api()
+      .get('/api/v1/warehouse/warehouses')
+      .set(await bearer(WH_DEL));
+    expect(del.body.data.map((w: { code: string }) => w.code)).toEqual(['DEL1']);
   });
 
   it('warehouse operators cannot reach admin or seller areas', async () => {
