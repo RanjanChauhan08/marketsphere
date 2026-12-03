@@ -1,0 +1,19 @@
+
+ RUN  v3.2.7 /home/claude/ms/apps/api
+
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-1 overselling: 25 shoppers, 3 units 8059ms
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-2 stale stock: cached search vs a stock change 53ms
+{"time": "2026-12-03T15:22:17.033741+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "d5d1811a-387b-477a-9ab2-c8ffaa284e9a", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': True, 'shipping_callbacks_down': False}"}
+{"time": "2026-12-03T15:22:18.651050+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "cd5f566b-34dc-4a6c-bb7e-65f0a55ad692", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-3 payment/order mismatch: charge succeeded, webhook lost 2017ms
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-4 slow search: 20,000-product catalog, cold vs cached latency, index use 3208ms
+{"time": "2026-12-03T15:22:22.461904+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "2155b9e8-6d57-4945-806e-5c7af6c8032a", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': True}"}
+{"time": "2026-12-03T15:22:22.797818+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "71385a17-4dc6-46cd-8511-363b8ee7c7dd", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-5 failed shipping callback: carrier moves the parcel, callbacks are down 921ms
+ ✓ tests/drills/incidents.drill.ts > incident drills > INC-6 duplicate refund: double click, two agents, duplicate webhook 753ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  15:22:05
+   Duration  18.25s (transform 420ms, setup 15ms, collect 874ms, tests 15.06s, environment 0ms, prepare 46ms)
+

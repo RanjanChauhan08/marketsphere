@@ -1,0 +1,6 @@
+
+> @marketsphere/api@1.0.0 lint
+> eslint .
+
+typecheck: OK
+openapi.yaml is up to date (104 operations)

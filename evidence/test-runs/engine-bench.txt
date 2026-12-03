@@ -1,0 +1,8 @@
+{
+  "deterministic_under_reordering": true,
+  "totals_always_balance": true,
+  "quotes_per_second_50_lines": 9506,
+  "price_feed_rows": 50000,
+  "price_feed_seconds": 0.322,
+  "price_feed_rows_per_second": 155089
+}

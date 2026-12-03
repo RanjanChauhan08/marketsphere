@@ -1,0 +1,221 @@
+
+ RUN  v3.2.7 /home/claude/ms/apps/api
+      Coverage enabled with v8
+
+ ✓ tests/api/checkout.test.ts > cart > adds, updates and removes items with live stock checks 689ms
+ ✓ tests/api/checkout.test.ts > cart > adding to the cart does not reserve stock 400ms
+ ✓ tests/api/checkout.test.ts > cart > only customers have carts 82ms
+ ✓ tests/api/checkout.test.ts > cart > shows the discount, or why it cannot be used 373ms
+ ✓ tests/api/checkout.test.ts > checkout validation > requires an Idempotency-Key, a valid address and a non-empty cart 333ms
+ ✓ tests/api/checkout.test.ts > checkout validation > never trusts client prices: a stale expected total is refused with the new quote 382ms
+ ✓ tests/api/checkout.test.ts > checkout validation > refuses items that became unavailable (product archived) 400ms
+ ✓ tests/api/checkout.test.ts > checkout validation > when the pricing engine is unreachable nothing is reserved or charged (503) 448ms
+ ✓ tests/api/checkout.test.ts > payment > a declined card leaves the order pending; a retry with a good card pays it 608ms
+ ✓ tests/api/checkout.test.ts > payment > refuses real-looking card numbers (sandbox only) and other customers 518ms
+{"time": "2026-12-03T15:21:24.320310+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "cecf22b9-1a51-4310-ba91-6fb02b904b84", "msg": "fault injection: {'payments_down': True, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+{"time": "2026-12-03T15:21:25.327914+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "fb80db4c-1b25-480b-872c-9c36ff7333c8", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+{"time": "2026-12-03T15:21:25.354751+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "cd3bbd1d-7860-4cb1-a8a2-f7d1e5eacc71", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+ ✓ tests/api/checkout.test.ts > payment > a payment provider outage leaves the order payable later 1479ms
+ ✓ tests/api/checkout.test.ts > discounts and abuse > a per-customer code can only be used once per customer 468ms
+ ✓ tests/api/checkout.test.ts > discounts and abuse > a single-use code survives a burst of concurrent checkouts: exactly one wins 1806ms
+ ✓ tests/api/checkout.test.ts > discounts and abuse > a seller code does not discount another seller and expired codes are refused 416ms
+ ✓ tests/api/checkout.test.ts > discounts and abuse > free shipping codes waive only the shipping fee 480ms
+{"time": "2026-12-03T15:21:30.303277+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "3c97dcf4-0654-4cee-93b1-da0e9792a555", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': True, 'shipping_callbacks_down': False}"}
+{"time": "2026-12-03T15:21:31.824691+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "24a43889-925c-4a9b-a831-cca8ec211d60", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+ ✓ tests/api/orders.test.ts > unpaid orders > a paid order whose webhook was lost is reconciled with SandPay instead of being cancelled (INC-3) 2239ms
+ ✓ tests/api/orders.test.ts > unpaid orders > expire after the payment window: stock and discount use are given back 448ms
+ ✓ tests/api/orders.test.ts > unpaid orders > a payment that arrives after expiry is refunded automatically, once (INC-3) 451ms
+ ✓ tests/api/orders.test.ts > unpaid orders > customers can cancel unpaid orders; paid orders before shipping are refunded and restocked 510ms
+ ✓ tests/api/orders.test.ts > fulfilment > partial shipments, over-shipment protection and warehouse scoping 718ms
+ ✓ tests/api/orders.test.ts > fulfilment > tracking callbacks move shipments forward; stale or replayed events are ignored 749ms
+{"time": "2026-12-03T15:21:35.145848+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "35b1ba3d-2930-4fec-87e0-2130323f7d25", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': True}"}
+{"time": "2026-12-03T15:21:35.479571+00:00", "level": "warning", "service": "marketsphere-sandbox", "requestId": "12854b03-e4ff-4a05-a8dc-8ed624b25054", "msg": "fault injection: {'payments_down': False, 'refunds_down': False, 'webhooks_drop': False, 'shipping_callbacks_down': False}"}
+ ✓ tests/api/orders.test.ts > fulfilment > lost callbacks are recovered by reconciliation (INC-5) 762ms
+ ✓ tests/api/orders.test.ts > returns, refunds and reviews > return → seller approves → warehouse receives and restocks → refund succeeds 724ms
+ ✓ tests/api/orders.test.ts > returns, refunds and reviews > only delivered, own purchases can be reviewed, once 625ms
+ ✓ tests/api/orders.test.ts > order privacy > customers never see each other's orders; sellers see only their part 400ms
+ ✓ tests/api/capstone.test.ts > last item: concurrent checkout > ten customers race for one unit: exactly one reserves it, the rest get OUT_OF_STOCK 3795ms
+ ✓ tests/api/capstone.test.ts > last item: concurrent checkout > the database refuses an oversold stock row even if code tried 43ms
+ ✓ tests/api/capstone.test.ts > last item: concurrent checkout > a retried "Place order" with the same Idempotency-Key returns the same order and reserves once 449ms
+ ✓ tests/api/capstone.test.ts > duplicate payment events > the same event delivered five times at once pays the order once 475ms
+ ✓ tests/api/capstone.test.ts > duplicate payment events > different event ids for the same payment (provider re-sent) also apply once 404ms
+ ✓ tests/api/capstone.test.ts > duplicate payment events > the confirm response and the webhook racing each other still pay once 402ms
+ ✓ tests/api/capstone.test.ts > duplicate payment events > rejects unsigned, tampered and stale webhooks 423ms
+ ✓ tests/api/capstone.test.ts > duplicate payment events > an amount mismatch is recorded as failed and does not pay the order 476ms
+ ✓ tests/api/capstone.test.ts > duplicate refunds > concurrent refund requests with the same key create one refund; duplicate refund webhooks count once 945ms
+ ✓ tests/api/capstone.test.ts > duplicate refunds > refunds can never exceed what was paid, even when requested concurrently 422ms
+ ✓ tests/api/admin.test.ts > support desk > looks up orders by number or email and refunds within what was paid 821ms
+ ✓ tests/api/admin.test.ts > support desk > cases: customer opens, agent replies (internal notes stay internal), customer reply reopens 517ms
+ ✓ tests/api/admin.test.ts > support desk > disputes are resolved by an administrator, with an optional refund applied once 516ms
+ ✓ tests/api/admin.test.ts > support desk > moderation hides a review and recalculates the rating 19ms
+ ✓ tests/api/admin.test.ts > settlements > generates once per period, then approve and pay (password re-entry required) 301ms
+ ✓ tests/api/admin.test.ts > administration > creates operators with MFA and warehouse scope (re-auth required); others are forbidden 726ms
+ ✓ tests/api/admin.test.ts > administration > audit trail, operations, webhooks and reports are available to administrators 32ms
+ ✓ tests/api/admin.test.ts > administration > a failed webhook can be reprocessed after the cause is fixed 407ms
+ ✓ tests/api/admin.test.ts > administration > abandoned carts get one reminder and keep their items 469ms
+ ✓ tests/api/admin.test.ts > administration > admins can cover any warehouse; operators only see their own 109ms
+ ✓ tests/api/admin.test.ts > administration > warehouse operators cannot reach admin or seller areas 6ms
+ ✓ tests/api/auth.test.ts > sign-in > operators must complete MFA; customers and sellers sign in with a password 300ms
+ ✓ tests/api/auth.test.ts > sign-in > gives the same answer for unknown emails and wrong passwords, and locks after 5 failures 567ms
+ ✓ tests/api/auth.test.ts > sign-in > validates the request body 5ms
+ ✓ tests/api/auth.test.ts > sessions > rotates refresh tokens and revokes the session when an old one is reused 122ms
+ ✓ tests/api/auth.test.ts > sessions > logout ends the session immediately and requests without a token are refused 114ms
+ ✓ tests/api/auth.test.ts > sessions > the profile says who the user is and, for sellers, which shop is theirs 97ms
+ ✓ tests/api/auth.test.ts > sign-up > registers customers and sellers, never operators; enforces the password policy 693ms
+ ✓ tests/api/seller.test.ts > seller onboarding > a new seller applies, cannot sell until approved, then can 471ms
+ ✓ tests/api/seller.test.ts > seller onboarding > validates onboarding details; customers cannot apply 165ms
+ ✓ tests/api/seller.test.ts > seller onboarding > a pending seller's products never appear in the store 10ms
+ ✓ tests/api/seller.test.ts > catalog ownership and editing > sellers cannot read or change another seller's products or SKUs (404) 272ms
+ ✓ tests/api/seller.test.ts > catalog ownership and editing > edits use optimistic locking (If-Match) and publishing needs an active variant 54ms
+ ✓ tests/api/seller.test.ts > catalog ownership and editing > price changes are kept in price history and the audit trail 30ms
+ ✓ tests/api/seller.test.ts > catalog ownership and editing > validates products: duplicate SKU codes, bad prices, unknown category 18ms
+ ✓ tests/api/seller.test.ts > uploads > accepts real images (sniffed from the bytes) and attaches them to products 71ms
+ ✓ tests/api/seller.test.ts > uploads > rejects disguised files, SVG, empty and oversized uploads; others cannot use your upload 54ms
+ ✓ tests/api/seller.test.ts > bulk price feed > applies valid rows in one go, reports row errors, and the same file is imported once 111ms
+ ✓ tests/api/seller.test.ts > seller dashboard > summarises own work only 6ms
+ ✓ tests/api/catalog.test.ts > search > finds products by text (incl. typos) with category and price filters 41ms
+ ✓ tests/api/catalog.test.ts > search > validates filters 6ms
+ ✓ tests/api/catalog.test.ts > search > paginates with hasMore 7ms
+ ✓ tests/api/catalog.test.ts > search > a cached search never shows stock that has changed since (INC-2 stale stock) 582ms
+ ✓ tests/api/catalog.test.ts > product details > shows live availability per variant and hides suspended sellers 128ms
+ ✓ tests/api/catalog.test.ts > product details > records views for signed-in customers and anonymous sessions only 112ms
+ ✓ tests/api/catalog.test.ts > product details > lists published reviews without customer surnames 5ms
+ ✓ tests/api/catalog.test.ts > recommendations > fall back to explained popularity before the model exists, then use the model 74ms
+ ✓ tests/api/catalog.test.ts > recommendations > keep working when the recommender is down 10ms
+ ✓ tests/api/smoke.test.ts > smoke > every demo role can sign in 600ms
+ ✓ tests/api/smoke.test.ts > smoke > a customer can buy a product end to end 431ms
+ ✓ tests/api/inventory.test.ts > stock movements > receiving goods is idempotent per delivery note 273ms
+ ✓ tests/api/inventory.test.ts > stock movements > operators only act in their own warehouses; sellers and customers cannot move stock 146ms
+ ✓ tests/api/inventory.test.ts > stock movements > cannot count or write off stock that is reserved for orders 456ms
+ ✓ tests/api/inventory.test.ts > stock movements > the ledger always sums to the stock levels, and cannot be edited 13ms
+ ✓ tests/api/inventory.test.ts > stock movements > sellers see their own stock and movement history only 134ms
+ ✓ tests/api/inventory.test.ts > stock movements > warehouse views: queue and low-stock filter 11ms
+ ✓ tests/api/platform.test.ts > platform > health, readiness and metrics 30ms
+ ✓ tests/api/platform.test.ts > platform > errors have one safe shape with a request id, never a stack trace 121ms
+ ✓ tests/api/platform.test.ts > platform > an internal failure returns a generic 500 and logs the details server-side 101ms
+ ✓ tests/api/platform.test.ts > platform > INCIDENT DRILL (database outage): an unreachable database gives 503 + Retry-After, not a 500 3ms
+ ✓ tests/api/platform.test.ts > platform > sets security headers and forbids caching of personal responses 5ms
+ ✓ tests/api/platform.test.ts > platform > serves the OpenAPI document and Swagger UI 11ms
+ ✓ tests/api/platform.test.ts > platform > every documented operation exists in the running API (no 404 ROUTE_NOT_FOUND) 527ms
+ ✓ tests/unit/pure.test.ts > webhook signatures > accepts a correct, fresh signature 3ms
+ ✓ tests/unit/pure.test.ts > webhook signatures > rejects tampering, wrong secrets, stale or future timestamps and malformed headers 1ms
+ ✓ tests/unit/pure.test.ts > webhook signatures > compares in constant time and handles different lengths 0ms
+ ✓ tests/unit/pure.test.ts > state machines > allow only the documented moves 0ms
+ ✓ tests/unit/pure.test.ts > state machines > every target state exists in its machine (no typos) 3ms
+ ✓ tests/unit/pure.test.ts > state machines > explains refused transitions and stale versions 2ms
+ ✓ tests/unit/pure.test.ts > least privilege > keeps each role to its job 0ms
+ ✓ tests/unit/pure.test.ts > least privilege > every permission names only known roles 2ms
+ ✓ tests/unit/pure.test.ts > upload sniffing > accepts real images and UTF-8 CSV 2ms
+ ✓ tests/unit/pure.test.ts > upload sniffing > rejects mismatches, other types, binary CSV and large CSV 1ms
+ ✓ tests/unit/pure.test.ts > pagination and money > round-trips cursors and rejects garbage 1ms
+ ✓ tests/unit/pure.test.ts > pagination and money > pages with a next cursor only when there is more 1ms
+ ✓ tests/unit/pure.test.ts > pagination and money > formats rupees and rounds commission half up (same rule as the engine) 17ms
+ ✓ tests/unit/pure.test.ts > pagination and money > validates Indian addresses 1ms
+ ✓ tests/unit/pure.test.ts > configuration > fails fast on weak secrets and normalises service URLs 3ms
+ ✓ tests/unit/pure.test.ts > configuration > reads NAME_FILE secrets so secrets need not live in environment variables 3ms
+ ✓ tests/unit/pure.test.ts > configuration > inline job mode needs no Redis but must run jobs in the API 1ms
+ ✓ tests/unit/pure.test.ts > configuration > builds its own database URL on a shared server from SHARED_PG_* 0ms
+
+ Test Files  11 passed (11)
+      Tests  106 passed (106)
+   Start at  15:21:15
+   Duration  48.88s (transform 667ms, setup 95ms, collect 7.23s, tests 35.95s, environment 2ms, prepare 748ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   87.01 |    81.61 |   90.38 |   87.01 |                   
+ src               |     100 |      100 |     100 |     100 |                   
+  app.ts           |     100 |      100 |     100 |     100 |                   
+ src/config        |     100 |    87.87 |     100 |     100 |                   
+  env.ts           |     100 |    87.87 |     100 |     100 | 126,133,145       
+ src/db            |   33.33 |     62.5 |      60 |   33.33 |                   
+  ...e-database.ts |       0 |        0 |       0 |       0 | 1-23              
+  migrate.ts       |       0 |        0 |       0 |       0 | 1-45              
+  pool.ts          |     100 |      100 |     100 |     100 |                   
+  reset-cli.ts     |       0 |      100 |     100 |       0 | 5-32              
+  tx.ts            |   96.42 |    63.63 |     100 |   96.42 | 37                
+ src/jobs          |   31.21 |    66.66 |    37.5 |   31.21 |                   
+  dispatcher.ts    |       0 |        0 |       0 |       0 | 1-30              
+  failed-jobs.ts   |   38.46 |       50 |      50 |   38.46 | 7-13,23-32        
+  inline.ts        |   15.66 |       80 |      20 |   15.66 | 18-26,35-99       
+  processors.ts    |      60 |    58.33 |      50 |      60 | ...63-65,67,72-94 
+  queues.ts        |   67.74 |      100 |   66.66 |   67.74 | 18-25,31-32       
+  runner.ts        |       0 |        0 |       0 |       0 | 1-71              
+ src/lib           |   98.33 |    86.66 |   93.22 |   98.33 |                   
+  audit.ts         |     100 |       90 |     100 |     100 | 24                
+  channels.ts      |      60 |    33.33 |     100 |      60 | 25-32             
+  context.ts       |     100 |       50 |     100 |     100 | 19                
+  crypto.ts        |     100 |      100 |     100 |     100 |                   
+  errors.ts        |   94.73 |     87.5 |    87.5 |   94.73 | 23                
+  http-client.ts   |     100 |    94.73 |     100 |     100 | 33                
+  http.ts          |     100 |      100 |     100 |     100 |                   
+  logger.ts        |     100 |        0 |     100 |     100 | 6                 
+  metrics.ts       |     100 |      100 |     100 |     100 |                   
+  mfa.ts           |     100 |    64.28 |     100 |     100 | 35,51-52,54-55    
+  notify.ts        |     100 |       50 |     100 |     100 | 23                
+  outbox.ts        |     100 |      100 |     100 |     100 |                   
+  ownership.ts     |     100 |    85.29 |     100 |     100 | 19-25,52-53,69    
+  pagination.ts    |     100 |    94.11 |     100 |     100 | 41                
+  permissions.ts   |     100 |      100 |   66.66 |     100 |                   
+  providers.ts     |     100 |    93.47 |     100 |     100 | 31,39-40          
+  redis.ts         |      90 |      100 |   66.66 |      90 | 18-19             
+  service-token.ts |     100 |      100 |     100 |     100 |                   
+  state.ts         |     100 |    77.77 |     100 |     100 | 72,84             
+  validation.ts    |     100 |      100 |      50 |     100 |                   
+ src/middleware    |   72.94 |    76.66 |     100 |   72.94 |                   
+  auth.ts          |     100 |      100 |     100 |     100 |                   
+  error-handler.ts |   93.61 |    69.69 |     100 |   93.61 | 54-55,64,66,68,71 
+  idempotency.ts   |       0 |      100 |     100 |       0 | 2-57              
+  rate-limit.ts    |   54.05 |    33.33 |     100 |   54.05 | 23-33,40-43,45-46 
+  ...st-context.ts |     100 |      100 |     100 |     100 |                   
+  validate.ts      |     100 |    85.71 |     100 |     100 | 15,27             
+ src/modules/admin |   87.03 |    78.04 |     100 |   87.03 |                   
+  routes.ts        |   87.03 |    78.04 |     100 |   87.03 | ...00-316,401-403 
+ src/modules/auth  |   85.89 |    76.19 |   90.47 |   85.89 |                   
+  routes.ts        |   90.08 |     82.6 |     100 |   90.08 | 97-98,117-126     
+  service.ts       |   82.07 |       75 |   84.61 |   82.07 | ...55-261,281-298 
+  tokens.ts        |     100 |       70 |     100 |     100 | 32-38             
+ ...odules/catalog |   97.47 |    86.88 |     100 |   97.47 |                   
+  cache.ts         |   84.84 |    58.33 |     100 |   84.84 | 21-22,41-43       
+  routes.ts        |     100 |    93.87 |     100 |     100 | 66,107,200        
+ ...dules/customer |    93.7 |    85.18 |     100 |    93.7 |                   
+  routes.ts        |    93.7 |    85.18 |     100 |    93.7 | 32-33,124-130     
+ ...les/fulfilment |   98.84 |       75 |     100 |   98.84 |                   
+  service.ts       |   98.84 |       75 |     100 |   98.84 | 214-215           
+ ...modules/health |     100 |    61.53 |     100 |     100 |                   
+  docs.ts          |     100 |      100 |     100 |     100 |                   
+  routes.ts        |     100 |    58.33 |     100 |     100 | 20,26,33          
+ ...ules/inventory |     100 |    85.71 |     100 |     100 |                   
+  service.ts       |     100 |    85.71 |     100 |     100 | 54,124,148,178    
+ src/modules/me    |     100 |      100 |     100 |     100 |                   
+  routes.ts        |     100 |      100 |     100 |     100 |                   
+ ...modules/orders |   99.01 |    84.86 |     100 |   99.01 |                   
+  cart.ts          |   95.41 |    76.47 |     100 |   95.41 | 38-39,61,67-69    
+  pricing.ts       |     100 |    96.55 |     100 |     100 | 136               
+  refunds.ts       |     100 |    83.33 |     100 |     100 | 38,87,105,110,115 
+  routes.ts        |     100 |    77.41 |     100 |     100 | 35,58,83,105-106  
+  service.ts       |   99.51 |    86.61 |     100 |   99.51 | 383-384           
+ ...ecommendations |   95.71 |    76.47 |     100 |   95.71 |                   
+  service.ts       |   95.71 |    76.47 |     100 |   95.71 | 77-79             
+ ...odules/returns |    94.8 |       75 |      75 |    94.8 |                   
+  service.ts       |    94.8 |       75 |      75 |    94.8 | 108,167-174       
+ ...odules/reviews |     100 |      100 |     100 |     100 |                   
+  service.ts       |     100 |      100 |     100 |     100 |                   
+ ...modules/seller |   80.23 |    81.96 |   88.88 |   80.23 |                   
+  catalog.ts       |   90.46 |    84.15 |     100 |   90.46 | ...95-497,503-510 
+  feeds.ts         |   53.17 |       75 |      50 |   53.17 | 102-161           
+  routes.ts        |   73.44 |    69.23 |     100 |   73.44 | ...90-197,204-212 
+ ...es/settlements |     100 |    86.66 |     100 |     100 |                   
+  service.ts       |     100 |    86.66 |     100 |     100 | 29,79,98,110      
+ ...odules/support |   94.52 |    81.81 |     100 |   94.52 |                   
+  routes.ts        |   92.41 |    68.18 |     100 |   92.41 | ...-62,99,130-131 
+  service.ts       |   98.64 |     90.9 |     100 |   98.64 | 46                
+ ...ules/warehouse |    92.8 |    85.18 |     100 |    92.8 |                   
+  routes.ts        |    92.8 |    85.18 |     100 |    92.8 | 22-24,119-126     
+ ...dules/webhooks |    87.5 |       78 |     100 |    87.5 |                   
+  routes.ts        |    87.5 |       78 |     100 |    87.5 | ...11-116,129-130 
+ src/types         |       0 |        0 |       0 |       0 |                   
+  express.d.ts     |       0 |        0 |       0 |       0 |                   
+-------------------|---------|----------|---------|---------|-------------------

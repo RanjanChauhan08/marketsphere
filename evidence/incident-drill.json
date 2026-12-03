@@ -1,0 +1,125 @@
+{
+  "ranAt": "2026-12-03T15:22:08.496Z",
+  "inc1_overselling": {
+    "inject": "25 concurrent checkouts for a SKU with 3 units",
+    "detect": {
+      "oversoldRowsMetric": 0,
+      "alert": "oversold_rows > 0 or stock_not_oversold violations in logs"
+    },
+    "result": {
+      "ordersCreated": 3,
+      "outOfStock": 22,
+      "stock": {
+        "on_hand": 3,
+        "reserved": 3
+      },
+      "wallClockMs": 270
+    },
+    "backstop": {
+      "manualOversellRejectedBy": "stock_not_oversold"
+    }
+  },
+  "inc2_stale_stock": {
+    "inject": "search result cached (x-cache HIT), then all units written off",
+    "before": {
+      "xCache": "HIT",
+      "items": 1
+    },
+    "after": {
+      "xCache": "MISS",
+      "items": 0,
+      "visibleWithinMs": 13
+    },
+    "fix": "cache key includes a catalog version bumped on every stock/price change; checkout re-checks stock anyway"
+  },
+  "inc3_payment_mismatch": {
+    "inject": "async card + SandPay webhooks dropped; payment window then ends",
+    "detect": {
+      "orderBefore": {
+        "status": "pending_payment",
+        "payment": "requires_payment"
+      },
+      "metric": "pending_payment_orders and payments in processing > 2 min"
+    },
+    "fix": "expiry job asks SandPay for the intent status before cancelling (reconcilePendingPayments)",
+    "after": {
+      "status": "paid",
+      "payment": "succeeded",
+      "reconciledInMs": 14,
+      "stock": {
+        "on_hand": 0,
+        "reserved": 0
+      }
+    }
+  },
+  "inc4_slow_search": {
+    "inject": "20,000 extra products; 10 different searches with a cold cache, the same 10 again, then 10 filtered/sorted ones",
+    "catalogSize": 20026,
+    "coldP95Ms": 36,
+    "cachedP95Ms": 3,
+    "filteredColdP95Ms": 40,
+    "usesIndexes": true,
+    "plan": [
+      "Bitmap Heap Scan on products (actual time=2.126..3.102 rows=334 loops=1)",
+      "  Recheck Cond: ((search @@ '''linen'' & ''shirt'''::tsquery) OR ('linen shirt'::text <% title))",
+      "  Filter: ((search @@ '''linen'' & ''shirt'''::tsquery) OR ('linen shirt'::text <% title))",
+      "  Heap Blocks: exact=335",
+      "  ->  BitmapOr (actual time=2.093..2.093 rows=0 loops=1)",
+      "        ->  Bitmap Index Scan on products_search_idx (actual time=0.293..0.293 rows=169 loops=1)",
+      "              Index Cond: (search @@ '''linen'' & ''shirt'''::tsquery)",
+      "        ->  Bitmap Index Scan on products_title_trgm_idx (actual time=1.799..1.800 rows=335 loops=1)",
+      "              Index Cond: (title %> 'linen shirt'::text)",
+      "Planning Time: 0.391 ms"
+    ],
+    "baselineBeforeFix": {
+      "coldP95Ms": 117,
+      "filteredColdP95Ms": 84,
+      "matchStep": "Seq Scan on products, 52-56 ms"
+    },
+    "fix": "migration 007: realistic planner cost for the pg_trgm operator (GIN BitmapOr instead of a seq scan); stock summed only for matching SKUs (LATERAL); Redis cache keyed by catalog version; slow-search histogram + alert"
+  },
+  "inc5_shipping_callback": {
+    "inject": "SandShip callbacks down while the parcel is delivered",
+    "detect": {
+      "ourStatus": "label_created",
+      "staleShipmentsMetric": 1
+    },
+    "fix": "reconcile-shipments job polls SandShip for shipments with no update for 1 h (every 10 min)",
+    "after": {
+      "status": "delivered",
+      "eventsApplied": 4,
+      "reconciledInMs": 14
+    }
+  },
+  "inc6_duplicate_refund": {
+    "inject": "same refund clicked twice (same key) + a second agent (new key) at the same moment, then 3 copies of the refund webhook",
+    "sameKeyTwice": [
+      {
+        "status": 409,
+        "code": "REFUND_EXCEEDS_PAYMENT",
+        "replayed": false
+      },
+      {
+        "status": 409,
+        "code": "REFUND_EXCEEDS_PAYMENT",
+        "replayed": false
+      }
+    ],
+    "secondAgent": {
+      "status": 201,
+      "code": null
+    },
+    "created": 1,
+    "refundsSucceeded": 1,
+    "webhookStatuses": [
+      200,
+      200,
+      200
+    ],
+    "payment": {
+      "amount_cents": 100000,
+      "refunded_cents": 100000
+    },
+    "fix": "Idempotency-Key per refund, payment row lock + outstanding check, CHECK payments_refund_cap, unique (provider, event_id)"
+  }
+}

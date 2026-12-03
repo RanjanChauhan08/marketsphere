@@ -1,0 +1,61 @@
+{
+  "startedAt": "2026-12-03T15:20:06.728Z",
+  "api": "http://localhost:4000/api/v1",
+  "racers": 10,
+  "race": {
+    "checkoutsSentConcurrently": 10,
+    "wallClockMs": 77,
+    "statuses": [
+      201,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+    ],
+    "loserErrorCodes": [
+      "OUT_OF_STOCK"
+    ],
+    "ordersCreated": 1,
+    "stockAfter": {
+      "onHand": 1,
+      "reserved": 1,
+      "available": 0
+    },
+    "pass": true
+  },
+  "duplicatePaymentEvents": {
+    "eventId": "evt_1f443c44f54378ea112b",
+    "redeliveredConcurrently": 5,
+    "timesReceived": 6,
+    "storedOutcome": "ignored",
+    "ordersCreatedForWinnerDuringRun": 1,
+    "orderStatus": "paid",
+    "payment": {
+      "status": "succeeded",
+      "amountCents": 249900,
+      "refundedCents": 0
+    },
+    "pass": true
+  },
+  "duplicateRefunds": {
+    "concurrentStatuses": [
+      409,
+      201
+    ],
+    "concurrentErrorCodes": [
+      "REFUND_EXCEEDS_PAYMENT",
+      null
+    ],
+    "sameKeyReplayStatus": 409,
+    "paidCents": 249900,
+    "refundedCents": 249900,
+    "pass": true
+  },
+  "finishedAt": "2026-12-03T15:20:09.750Z",
+  "pass": true
+}
