@@ -358,7 +358,36 @@ export async function cancelOrder(db: Db, actor: Actor | null, orderId: string, 
 }
 
 /** Releases stock held by unpaid orders whose payment window has passed. SKIP LOCKED: safe with many workers. */
+/**
+ * Payment/order mismatch guard (incident INC-3): before an unpaid order is cancelled, ask SandPay whether
+ * the customer actually paid. A lost or delayed `payment_intent.succeeded` webhook would otherwise cancel a
+ * paid order and release its stock. Provider errors leave the order alone until the next run.
+ */
+export async function reconcilePendingPayments(limit = 50) {
+  const { rows } = await pool.query<{ provider_payment_id: string }>(
+    `SELECT p.provider_payment_id FROM payments p JOIN orders o ON o.id = p.order_id
+      WHERE o.status = 'pending_payment' AND p.status IN ('requires_payment', 'processing') AND p.provider_payment_id IS NOT NULL
+        AND (o.payment_expires_at < now() + interval '1 minute' OR p.updated_at < now() - interval '2 minutes')
+      ORDER BY o.payment_expires_at LIMIT $1`,
+    [limit],
+  );
+  let recovered = 0;
+  for (const r of rows) {
+    try {
+      const intent = await sandpay.getIntent(r.provider_payment_id);
+      if (intent.status === 'succeeded') {
+        const res = await applyPaymentSucceeded(intent, 'reconciler');
+        if (res.outcome === 'applied') recovered += 1;
+      }
+    } catch (err) {
+      logger.warn({ intent: r.provider_payment_id, err: (err as Error).message }, 'payment reconciliation skipped');
+    }
+  }
+  return recovered;
+}
+
 export async function expireUnpaidOrders(limit = 100) {
+  await reconcilePendingPayments();
   let expired = 0;
   for (;;) {
     const n = await withTransaction(async (db) => {
