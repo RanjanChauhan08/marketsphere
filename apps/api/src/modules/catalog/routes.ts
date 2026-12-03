@@ -57,7 +57,8 @@ export async function searchProducts(f: SearchQuery) {
   let rank = '0';
   if (f.q) {
     const q = p(f.q);
-    // Full-text match, or a fuzzy word match on the title (typos such as "headphnes"); both indexed.
+    // Full-text match, or a fuzzy word match on the title (typos such as "headphnes"); both GIN-indexed and
+    // combined with a BitmapOr. Migration 007 fixes the trigram operator's planner cost (INC-4, slow search).
     where.push(`(p.search @@ websearch_to_tsquery('simple', ${q}) OR ${q} <% p.title)`);
     rank = `ts_rank(p.search, websearch_to_tsquery('simple', ${q})) + word_similarity(${q}, p.title)`;
   }
@@ -77,7 +78,6 @@ export async function searchProducts(f: SearchQuery) {
   const limit = p(f.pageSize + 1);
   const offset = p((f.page - 1) * f.pageSize);
   const sql = `
-    WITH st AS (SELECT sku_id, sum(on_hand - reserved) AS available FROM stock_levels GROUP BY sku_id)
     SELECT p.id, p.slug, p.title, p.brand, p.rating_avg::float AS rating_avg, p.rating_count, c.slug AS category, c.name AS category_name,
            s.display_name AS seller_name, s.slug AS seller_slug,
            min(k.price_cents)::int AS min_price, max(k.price_cents)::int AS max_price, max(k.compare_at_cents)::int AS compare_at,
@@ -85,7 +85,9 @@ export async function searchProducts(f: SearchQuery) {
            (SELECT u.storage_key FROM product_images pi JOIN uploads u ON u.id = pi.upload_id WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1) AS image_key,
            ${rank} AS rank
       FROM products p JOIN sellers s ON s.id = p.seller_id JOIN categories c ON c.id = p.category_id
-      JOIN skus k ON k.product_id = p.id AND k.active LEFT JOIN st ON st.sku_id = k.id
+      JOIN skus k ON k.product_id = p.id AND k.active
+      -- Stock is summed only for the matching SKUs (was: aggregated over the whole stock table on every search).
+      LEFT JOIN LATERAL (SELECT sum(on_hand - reserved) AS available FROM stock_levels WHERE sku_id = k.id) st ON true
      WHERE ${where.join(' AND ')}
      GROUP BY p.id, c.slug, c.name, s.display_name, s.slug
      ${having.length ? `HAVING ${having.join(' AND ')}` : ''}
