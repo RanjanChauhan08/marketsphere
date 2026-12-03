@@ -46,7 +46,7 @@ jobs:
       - run: npm run openapi:check # the spec is generated from the code; fail if someone forgot to regenerate
       - run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: api-test-results, path: "apps/api/coverage\napps/api/reports" }
 
@@ -98,7 +98,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run test:coverage -- --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: web-test-results, path: "apps/web/coverage\napps/web/reports" }
 
@@ -119,7 +119,7 @@ jobs:
       - name: Benchmark (pricing/feed throughput; recommender hit-rate vs popularity baseline)
         if: matrix.service != 'sandbox'
         run: python bench.py | tee reports/benchmark.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "python-${{ matrix.service }}-results", path: "services/${{ matrix.service }}/reports" }
 
@@ -161,7 +161,7 @@ jobs:
       - name: Capture evidence screenshots
         run: EVIDENCE=1 npx playwright test evidence --project=desktop
         working-directory: apps/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: playwright-report, path: "apps/web/playwright-report\nevidence/screenshots" }
 
