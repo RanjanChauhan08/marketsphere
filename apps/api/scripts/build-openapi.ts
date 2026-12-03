@@ -74,7 +74,7 @@ const webhookEvent = z.object({ id: z.string(), type: z.string(), created: z.num
 const ROLE = {
   c: 'customer',
   s: 'seller (own data only)',
-  w: 'warehouse_operator (assigned warehouses)',
+  w: 'warehouse_operator (assigned warehouses), marketplace_admin (all)',
   sup: 'support_agent, marketplace_admin',
   a: 'marketplace_admin',
   any: 'any signed-in user',

@@ -24,10 +24,10 @@ const PERMISSIONS = {
   'settlements:read_own': ['seller'],
   'feeds:import': ['seller'],
   'reviews:reply_own': ['seller'],
-  // Warehouse (limited to the warehouses the operator is assigned to)
-  'inventory:adjust': ['warehouse_operator'],
-  'fulfilment:pick_pack': ['warehouse_operator'],
-  'returns:receive': ['warehouse_operator'],
+  // Warehouse (operators: only the warehouses they are assigned to; admins: every warehouse, e.g. cover)
+  'inventory:adjust': ['warehouse_operator', 'marketplace_admin'],
+  'fulfilment:pick_pack': ['warehouse_operator', 'marketplace_admin'],
+  'returns:receive': ['warehouse_operator', 'marketplace_admin'],
   // Support
   'orders:read_any': ['support_agent', 'marketplace_admin'],
   'support:handle': ['support_agent', 'marketplace_admin'],

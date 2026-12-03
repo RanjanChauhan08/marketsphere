@@ -1989,7 +1989,7 @@ paths:
       tags:
         - Warehouse
       summary: Paid items to pick and pack, oldest first.
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseQueue
       parameters:
         - name: warehouseId
@@ -2018,7 +2018,7 @@ paths:
       tags:
         - Warehouse
       summary: Approved returns expected back.
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseReturns
       responses:
         "200":
@@ -2040,7 +2040,7 @@ paths:
       tags:
         - Warehouse
       summary: Shipments with tracking status.
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseShipments
       parameters:
         - name: warehouseId
@@ -2075,7 +2075,7 @@ paths:
         - Warehouse
       summary: Pack a (partial) shipment; the SandShip label is bought by a job.
       description: |-
-        **Roles:** warehouse_operator (assigned warehouses).
+        **Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all).
 
         **Specific errors:** `NOT_READY_TO_SHIP`, `OVER_SHIPMENT`, `MIXED_WAREHOUSES`.
       operationId: postWarehouseShipments
@@ -2140,7 +2140,7 @@ paths:
       tags:
         - Warehouse
       summary: Find SKUs by code or title, to receive stock for a product that has no stock row yet.
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseSkus
       parameters:
         - name: q
@@ -2169,7 +2169,7 @@ paths:
       tags:
         - Warehouse
       summary: Stock levels (on hand, reserved, available).
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseStock
       parameters:
         - name: warehouseId
@@ -2210,7 +2210,7 @@ paths:
       tags:
         - Warehouse
       summary: Warehouses the operator works in.
-      description: "**Roles:** warehouse_operator (assigned warehouses)."
+      description: "**Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all)."
       operationId: getWarehouseWarehouses
       responses:
         "200":
@@ -3979,7 +3979,7 @@ paths:
         - Warehouse
       summary: Receive a returned item (optionally restock); the refund is requested automatically.
       description: |-
-        **Roles:** warehouse_operator (assigned warehouses).
+        **Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all).
 
         **Specific errors:** `INVALID_TRANSITION`, `REFUND_EXISTS`.
       operationId: postWarehouseReturnsBy_idReceive
@@ -4031,7 +4031,7 @@ paths:
         - Warehouse
       summary: Receive, count-adjust or write off stock. Idempotent per key (e.g. the delivery note number).
       description: |-
-        **Roles:** warehouse_operator (assigned warehouses).
+        **Roles:** warehouse_operator (assigned warehouses), marketplace_admin (all).
 
         **Specific errors:** `BELOW_RESERVED`.
       operationId: postWarehouseStockMovements
