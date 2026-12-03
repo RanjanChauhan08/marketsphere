@@ -186,7 +186,7 @@ jobs:
       - name: pip-audit
         run: pip install pip-audit && pip-audit -r services/engine/requirements.txt -r services/recommender/requirements.txt -r services/sandbox/requirements.txt
       - name: Filesystem and config scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { scan-type: fs, scan-ref: ., scanners: "vuln,misconfig,secret", severity: "HIGH,CRITICAL", exit-code: "1", ignore-unfixed: true }
 
   images:
@@ -207,7 +207,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with: { context: "${{ matrix.context }}", load: true, tags: "marketsphere-${{ matrix.name }}:ci", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: Image vulnerability scan (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with: { image-ref: "marketsphere-${{ matrix.name }}:ci", severity: "HIGH,CRITICAL", exit-code: "1", ignore-unfixed: true }
       - name: Runs as non-root
         run: test "$(docker image inspect marketsphere-${{ matrix.name }}:ci --format '{{.Config.User}}')" != ""
