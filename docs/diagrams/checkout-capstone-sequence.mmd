@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant C1 as Customer A
+  participant C2 as Customer B
+  participant A as API
+  participant P as PostgreSQL
+  participant SP as SandPay
+  par simultaneous "Place order" for the last unit
+    C1->>A: POST /checkout (key k1)
+  and
+    C2->>A: POST /checkout (key k2)
+  end
+  A->>P: UPDATE stock_levels SET reserved=reserved+1 WHERE … AND on_hand-reserved>=1 (A)
+  A->>P: same statement (B) — waits for A's row lock
+  P-->>A: A: 1 row → order created, COMMIT
+  P-->>A: B: re-evaluated after A commits → 0 rows → ROLLBACK
+  A-->>C1: 201 order MS-…
+  A-->>C2: 409 OUT_OF_STOCK
+  C1->>A: POST /orders/:id/pay (test card)
+  A->>SP: create intent (Idempotency-Key order-<id>) + confirm
+  SP-->>A: webhook payment_intent.succeeded (signed) ×N (retries/duplicates)
+  A->>P: INSERT webhook_events (provider,event_id) — duplicates hit the unique key → ack 200 "ignored"
+  A->>P: lock payment row, already succeeded? ignore : mark paid, commit reservation, outbox order.paid

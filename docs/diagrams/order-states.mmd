@@ -1,0 +1,8 @@
+stateDiagram-v2
+  [*] --> pending_payment: checkout (stock reserved)
+  pending_payment --> paid: payment succeeded (reservations committed)
+  pending_payment --> cancelled: customer cancels / window expires (released)
+  paid --> cancelled: cancelled before shipping (refund + restock)
+  paid --> completed: every seller order delivered
+  completed --> [*]
+  cancelled --> [*]

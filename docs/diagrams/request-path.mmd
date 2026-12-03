@@ -1,0 +1,14 @@
+sequenceDiagram
+  autonumber
+  participant U as Browser
+  participant W as Next.js (BFF)
+  participant A as Express API
+  participant P as PostgreSQL
+  U->>W: POST /api/bff/checkout (cookie ms_at, Idempotency-Key)
+  W->>W: same-origin check, read httpOnly cookie, refresh if <30 s left
+  W->>A: POST /api/v1/checkout (Authorization: Bearer …, X-Request-Id)
+  A->>A: requestId · auth (JWT, session not revoked) · requirePermission('orders:place') · Zod validation
+  A->>P: BEGIN, lock cart, quote via engine, reserve each line (conditional UPDATE), insert order, items, reservations, outbox
+  P-->>A: COMMIT (or ROLLBACK + 409 OUT_OF_STOCK)
+  A-->>W: 201 {data: order} + X-Request-Id
+  W-->>U: 201 (same body, tokens never reach JavaScript)
