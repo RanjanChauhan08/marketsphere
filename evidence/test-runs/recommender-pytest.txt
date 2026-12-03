@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-8.4.1, pluggy-1.7.0
+rootdir: /home/claude/ms/services/recommender
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-6.2.1, anyio-4.16.0
+collected 10 items
+
+tests/test_api.py ...                                                    [ 30%]
+tests/test_model.py .......                                              [100%]
+
+=============================== warnings summary ===============================
+tests/test_api.py::test_not_ready_until_model_loaded_then_serves
+  /tmp/venv/lib/python3.13/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name              Stmts   Miss  Cover
+-------------------------------------
+app/__init__.py       0      0   100%
+app/auth.py          17      4    76%
+app/config.py        17      3    82%
+app/errors.py         4      0   100%
+app/logging.py       21      0   100%
+app/main.py          57      2    96%
+app/model.py        112      2    98%
+app/schemas.py       26      0   100%
+app/web.py           57      5    91%
+-------------------------------------
+TOTAL               311     16    95%
+======================== 10 passed, 1 warning in 0.54s =========================
+--- ruff
+All checks passed!
+15 files already formatted

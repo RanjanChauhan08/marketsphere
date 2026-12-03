@@ -1,0 +1,130 @@
+
+ RUN  v3.2.7 /home/claude/ms/apps/web
+      Coverage enabled with v8
+
+ ✓ tests/components/flows.test.tsx > checkout > re-sends the same Idempotency-Key when the shopper retries, so only one order can exist 518ms
+ ✓ tests/components/flows.test.tsx > checkout > shows the out-of-stock message when someone else bought the last unit 310ms
+ ✓ tests/components/flows.test.tsx > cart > lists items and surfaces stock warnings 24ms
+ ✓ tests/components/flows.test.tsx > warehouse pick & pack > ships a partial quantity with an Idempotency-Key 57ms
+ ✓ tests/components/flows.test.tsx > warehouse stock (INC-2 regression) > sends write-offs as a positive unit count with the damage kind (the API applies the sign) 236ms
+ ✓ tests/components/flows.test.tsx > seller discounts > validates before sending and converts % to basis points 184ms
+ ✓ tests/components/flows.test.tsx > DataTable > renders an empty state 3ms
+ ✓ tests/unit/lib.test.ts > money and labels > formats paise as rupees and converts back without float drift 12ms
+ ✓ tests/unit/lib.test.ts > money and labels > parses "key: value" attribute lists 1ms
+ ✓ tests/unit/lib.test.ts > form schemas (fast feedback only; the API re-validates) > accepts only 16-digit sandbox test card numbers 2ms
+ ✓ tests/unit/lib.test.ts > form schemas (fast feedback only; the API re-validates) > caps percent discounts at 90% and requires ₹1+ for fixed ones 1ms
+ ✓ tests/unit/lib.test.ts > form schemas (fast feedback only; the API re-validates) > requires strong passwords at sign-up 0ms
+ ✓ tests/unit/lib.test.ts > form schemas (fast feedback only; the API re-validates) > rejects zero-unit stock movements 0ms
+ ✓ tests/unit/lib.test.ts > routing helpers > only follows same-site relative "next" paths after sign-in 0ms
+ ✓ tests/unit/lib.test.ts > routing helpers > maps roles to areas and blocks cross-role pages 0ms
+ ✓ tests/api/routes.test.ts > sign-in routes > customer: sets httpOnly cookies and goes to the storefront 15ms
+ ✓ tests/api/routes.test.ts > sign-in routes > operators: MFA challenge first (no cookie), then the role-specific area 9ms
+ ✓ tests/api/routes.test.ts > sign-in routes > validates input before calling the API 2ms
+ ✓ tests/api/routes.test.ts > BFF proxy > forwards the bearer token, Idempotency-Key and If-Match; supports PUT 2ms
+ ✓ tests/api/routes.test.ts > BFF proxy > blocks cross-site writes and API areas the browser never needs 1ms
+ ✓ tests/api/routes.test.ts > BFF proxy > returns 401 when there is no session and 503 when the API is down 2ms
+ ✓ tests/api/routes.test.ts > anonymous storefront browsing > forwards public catalog GETs without a token, but never writes 1ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > / as undefined 1ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /products/x as undefined 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /cart as undefined 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /seller as customer 1ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /admin as support_agent 1ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /warehouse as seller 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /checkout as seller 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /login as warehouse_operator 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /register as customer 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /warehouse/stock as marketplace_admin 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /support/orders as support_agent 0ms
+ ✓ tests/api/routes.test.ts > middleware routes each role to its own area > /account as customer 0ms
+
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+   Start at  15:32:33
+   Duration  4.60s (transform 498ms, setup 216ms, collect 874ms, tests 1.39s, environment 722ms, prepare 294ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   26.78 |    72.47 |   62.13 |   26.78 |                   
+ src               |   83.33 |    78.57 |     100 |   83.33 |                   
+  middleware.ts    |   83.33 |    78.57 |     100 |   83.33 | 15-18             
+ src/app           |       0 |       50 |      50 |       0 |                   
+  error.tsx        |       0 |      100 |     100 |       0 | 3-17              
+  not-found.tsx    |       0 |        0 |       0 |       0 | 1-12              
+ ...api/auth/login |   87.09 |    63.63 |     100 |   87.09 |                   
+  route.ts         |   87.09 |    63.63 |     100 |   87.09 | 25-26,30-31       
+ ...pi/auth/logout |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-18              
+ ...p/api/auth/mfa |    92.3 |     62.5 |     100 |    92.3 |                   
+  route.ts         |    92.3 |     62.5 |     100 |    92.3 | 23-24             
+ ...i/auth/refresh |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-18              
+ .../auth/register |       0 |        0 |       0 |       0 |                   
+  route.ts         |       0 |        0 |       0 |       0 | 1-29              
+ .../bff/[...path] |   97.08 |    80.85 |     100 |   97.08 |                   
+  route.ts         |   97.08 |    80.85 |     100 |   97.08 | 62-63,65          
+ ...mponents/admin |       0 |      100 |     100 |       0 |                   
+  Admin.tsx        |       0 |      100 |     100 |       0 | 3-843             
+ ...omponents/auth |    6.96 |      100 |      75 |    6.96 |                   
+  LoginForm.tsx    |   13.75 |      100 |      50 |   13.75 | 23-106            
+  LogoutButton.tsx |       0 |      100 |     100 |       0 | 3-28              
+  RegisterForm.tsx |       0 |      100 |     100 |       0 | 3-66              
+ ...mponents/forms |     100 |      100 |     100 |     100 |                   
+  Field.tsx        |     100 |      100 |     100 |     100 |                   
+  FormAlert.tsx    |     100 |      100 |     100 |     100 |                   
+  SubmitButton.tsx |     100 |      100 |     100 |     100 |                   
+ ...ponents/layout |   13.33 |    66.66 |   66.66 |   13.33 |                   
+  AppShell.tsx     |       0 |        0 |       0 |       0 | 1-51              
+  PageHeader.tsx   |     100 |      100 |     100 |     100 |                   
+  SideNav.tsx      |       0 |      100 |     100 |       0 | 3-27              
+ ...ents/providers |   29.91 |     62.5 |   44.44 |   29.91 |                   
+  Providers.tsx    |       0 |      100 |     100 |       0 | 3-24              
+  ...hProvider.tsx |   32.95 |       50 |      40 |   32.95 | ...1,54-56,62-100 
+  ...onContext.tsx |      60 |      100 |   33.33 |      60 | 18-21             
+ ...ponents/seller |   13.26 |    60.86 |   33.33 |   13.26 |                   
+  Products.tsx     |       0 |      100 |     100 |       0 | 3-468             
+  SellerHome.tsx   |       0 |      100 |     100 |       0 | 3-152             
+  SellerPages.tsx  |   25.41 |    57.14 |   29.41 |   25.41 | ...07-698,700-727 
+ ...ponents/shared |       0 |      100 |     100 |       0 |                   
+  Cases.tsx        |       0 |      100 |     100 |       0 | 3-243             
+ ...mponents/store |   17.84 |    66.66 |   58.82 |   17.84 |                   
+  Account.tsx      |       0 |      100 |     100 |       0 | 3-506             
+  CartPage.tsx     |   88.34 |       75 |      40 |   88.34 | 26-29,46-52,110   
+  Checkout.tsx     |   92.75 |       60 |      60 |   92.75 | ...42,145-147,153 
+  ...rControls.tsx |       0 |      100 |     100 |       0 | 3-51              
+  Home.tsx         |       0 |      100 |     100 |       0 | 3-75              
+  ProductBits.tsx  |       0 |        0 |       0 |       0 | 1-104             
+  ProductPage.tsx  |       0 |      100 |     100 |       0 | 3-190             
+  Search.tsx       |       0 |      100 |     100 |       0 | 3-177             
+  StoreShell.tsx   |       0 |        0 |       0 |       0 | 1-72              
+ ...onents/support |       0 |      100 |     100 |       0 |                   
+  Support.tsx      |       0 |      100 |     100 |       0 | 3-331             
+ src/components/ui |   83.96 |    89.47 |   77.77 |   83.96 |                   
+  Badge.tsx        |   66.66 |    66.66 |   66.66 |   66.66 | 20-28             
+  Card.tsx         |     100 |      100 |     100 |     100 |                   
+  DataTable.tsx    |     100 |      100 |     100 |     100 |                   
+  EmptyState.tsx   |     100 |      100 |     100 |     100 |                   
+  QueryState.tsx   |     100 |       80 |     100 |     100 | 14                
+  Table.tsx        |   68.75 |      100 |      50 |   68.75 | 24-35             
+ ...ents/warehouse |   70.15 |       70 |   67.74 |   70.15 |                   
+  Warehouse.tsx    |   70.15 |       70 |   67.74 |   70.15 | ...84-469,471-513 
+ src/lib           |   56.81 |     62.5 |   77.41 |   56.81 |                   
+  api-client.ts    |       5 |      100 |       0 |       5 | 7-25              
+  bff.ts           |   88.09 |       45 |     100 |   88.09 | 35-37,50-51       
+  demo-accounts.ts |       0 |      100 |     100 |       0 | 2-10              
+  form-errors.ts   |      50 |       50 |      50 |      50 | 6-11,20-22        
+  format.ts        |   87.69 |       75 |   57.14 |   87.69 | 14-21             
+  http.ts          |   81.81 |       50 |     100 |   81.81 | 18-19             
+  navigation.ts    |       0 |      100 |     100 |       0 | 8-47              
+  queries.ts       |   73.91 |       75 |   83.33 |   73.91 | 12-17             
+  types.ts         |       0 |        0 |       0 |       0 |                   
+  upstream.ts      |   54.05 |    71.42 |   83.33 |   54.05 | 32-44,48-51       
+ src/lib/auth      |   81.73 |    70.83 |   81.81 |   81.73 |                   
+  finish.ts        |     100 |       50 |     100 |     100 | 11                
+  roles.ts         |     100 |      100 |     100 |     100 |                   
+  ...er-session.ts |       0 |        0 |       0 |       0 | 1-18              
+  session.ts       |   88.37 |    61.53 |      75 |   88.37 | 49-50,63-65       
+ ...lib/validation |     100 |    92.85 |   66.66 |     100 |                   
+  schemas.ts       |     100 |    92.85 |   66.66 |     100 | 80                
+-------------------|---------|----------|---------|---------|-------------------

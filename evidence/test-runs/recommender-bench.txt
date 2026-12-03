@@ -1,0 +1,11 @@
+{
+  "users": 400,
+  "events": 3552,
+  "model_build_seconds": 0.006,
+  "hit_rate_at_10": 0.623,
+  "popularity_baseline_hit_rate_at_10": 0.19,
+  "lift_over_baseline": 3.28,
+  "mean_ms_per_user_request": 0.06,
+  "cold_start_reason": "Trending now (we don't know your taste yet)",
+  "deterministic": true
+}

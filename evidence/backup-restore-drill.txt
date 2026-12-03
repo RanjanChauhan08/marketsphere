@@ -1,0 +1,29 @@
+== restore drill 2026-12-03T15:18:56Z on database ms_dev
+{"event":"backup_complete","file":"marketsphere-20261203T151856Z.dump.enc","bytes":246624,"encrypted":true}
+== the backup is not readable without the key
+ok: file starts with OpenSSL salt header, not PGDMP
+ok: wrong key is rejected
+== restore into marketsphere_restore_check
+/tmp/bk/marketsphere-20261203T151856Z.dump.enc: OK
+NOTICE:  database "marketsphere_restore_check" does not exist, skipping
+migrations=6
+users=52
+sellers=5
+orders=92
+stock_movements=430
+payments=92
+audit_events=15
+not_oversold=true
+ledger_matches_levels=true
+refunds_within_payments=true
+Restore into marketsphere_restore_check verified. To switch over: stop api/worker, rename databases, start them again.
+== live vs restored (orders, payments, stock ledger and AUDIT trail must all survive)
+ok   SELECT count(*) FROM orders -> 92
+ok   SELECT count(*) FROM payments -> 92
+ok   SELECT count(*) FROM stock_movements -> 430
+ok   SELECT count(*) FROM audit_events -> 15
+ok   SELECT coalesce(sum(total_cents),0) FROM orders -> 44904800
+ok   SELECT coalesce(sum(on_hand),0) FROM stock_levels -> 765
+== restored audit trail is still append-only
+ok: DELETE on restored audit_events is refused
+== drill passed in 1s (RTO for this data size); RPO = time since the last scheduled backup (24 h max)

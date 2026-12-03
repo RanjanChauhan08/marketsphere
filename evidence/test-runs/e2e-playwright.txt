@@ -1,0 +1,11 @@
+Running 9 tests using 1 worker
+  ✓  1 [desktop] › tests/e2e/evidence.spec.ts:30:1 › capture screens (17.8s)
+  ✓  2 [desktop] › tests/e2e/journeys.spec.ts:6:1 › guests can browse but must sign in to buy, then land back where they were (931ms)
+  ✓  3 [desktop] › tests/e2e/journeys.spec.ts:14:1 › customer buys, pays with a SandPay test card; warehouse packs and ships (3.4s)
+  ✓  4 [desktop] › tests/e2e/journeys.spec.ts:40:1 › capstone: two shoppers race for the last unit — exactly one gets it (3.9s)
+  ✓  5 [desktop] › tests/e2e/journeys.spec.ts:63:1 › seller creates a draft product with a variant (1.4s)
+  ✓  6 [desktop] › tests/e2e/journeys.spec.ts:75:1 › a seller cannot open another role’s area (1.1s)
+  ✓  7 [desktop] › tests/e2e/journeys.spec.ts:83:1 › admin approves a pending seller and sees reports (1.3s)
+  ✓  8 [desktop] › tests/e2e/smoke.spec.ts:3:1 › storefront, search and sign-in render on this device (1.2s)
+  ✓  9 [mobile] › tests/e2e/smoke.spec.ts:3:1 › storefront, search and sign-in render on this device (943ms)
+  9 passed (1.3m)
