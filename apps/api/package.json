@@ -25,7 +25,8 @@
     "format:check": "prettier --check .",
     "capstone": "tsx scripts/capstone.ts",
     "openapi": "tsx scripts/build-openapi.ts",
-    "openapi:check": "tsx scripts/build-openapi.ts --check"
+    "openapi:check": "tsx scripts/build-openapi.ts --check",
+    "incident-drill": "vitest run --config vitest.drill.config.ts --reporter=verbose"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",
