@@ -204,7 +204,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with: { context: "${{ matrix.context }}", load: true, tags: "marketsphere-${{ matrix.name }}:ci", cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: Image vulnerability scan (Trivy)
         uses: aquasecurity/trivy-action@0.28.0
